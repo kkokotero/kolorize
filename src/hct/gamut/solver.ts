@@ -47,8 +47,9 @@ const CHROMA_ROUNDING_TOLERANCE = 0.05;
  * @param hue - Hue angle in degrees.
  * @param chroma - Requested CAM16 chroma.
  * @param targetY - Target relative luminance derived from the tone.
- * @param buffer - Scratch buffer receiving linear RGB values. It is overwritten
- * even when the requested color already fits.
+ * @param buffer - Scratch buffer receiving linear RGB values. It is filled on
+ * every path except the near-gray fast path, which returns a packed gray value
+ * without touching the buffer.
  * @returns The in-gamut chroma, the matching CAM16 lightness, and, when the
  * analytic path was taken, the packed RGB value for the boundary point.
  */

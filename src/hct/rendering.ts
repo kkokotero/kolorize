@@ -62,6 +62,14 @@ export const renderHctRgb = (
 			lightnessToLuminanceY(clampedTone),
 			buffer,
 		);
+
+		// The gamut boundary path already produced the exact packed value for
+		// the target tone, so reuse it instead of running a second inverse
+		// transform with a lightness fitted for the requested chroma.
+		if (resolved.rgbValue !== undefined) {
+			return resolved.rgbValue;
+		}
+
 		inverseCam16ToBuffer(resolved.lightnessJ, resolved.chroma, hue, buffer);
 	}
 
