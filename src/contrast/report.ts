@@ -16,14 +16,14 @@ import type {
 } from "./types";
 
 /**
- * Builds a WCAG report for a foreground/background pair.
+ * Builds a WCAG report for an upper/under color pair.
  *
  * The report checks normal text (AA and AAA), large text (AA), and UI
  * components. Thresholds can be overridden through
  * {@link ContrastOptions.thresholds}.
  *
- * @param foreground - Foreground color.
- * @param background - Background color.
+ * @param upper - Color in the upper layer.
+ * @param under - Color in the under layer.
  * @param options - Threshold overrides and alpha backdrop.
  * @returns A structured WCAG report.
  *
@@ -36,11 +36,11 @@ import type {
  * ```
  */
 export const getContrastReport = (
-	foreground: ColorInput,
-	background: ColorInput,
+	upper: ColorInput,
+	under: ColorInput,
 	options: ContrastOptions = {},
 ): ContrastReport => {
-	const ratio = getContrastRatio(foreground, background, options);
+	const ratio = getContrastRatio(upper, under, options);
 	const thresholds: ContrastThresholds = {
 		...DEFAULT_CONTRAST_THRESHOLDS,
 		...options.thresholds,
@@ -58,8 +58,8 @@ export const getContrastReport = (
 	const passesAAA = ratio >= thresholds.aaa;
 
 	return {
-		foreground: toHex(asHct(foreground)),
-		background: toHex(asHct(background)),
+		upper: toHex(asHct(upper)),
+		under: toHex(asHct(under)),
 		ratio,
 		normalText,
 		largeText,
@@ -75,15 +75,15 @@ export const getContrastReport = (
 /**
  * Returns whether two colors reach a requested contrast ratio.
  *
- * @param foreground - Foreground color.
- * @param background - Background color.
+ * @param upper - Color in the upper layer.
+ * @param under - Color in the under layer.
  * @param minimum - Required contrast ratio.
  * @param options - Optional backdrop for translucent colors.
  * @returns `true` when the measured ratio reaches `minimum`.
  */
 export const meetsContrast = (
-	foreground: ColorInput,
-	background: ColorInput,
+	upper: ColorInput,
+	under: ColorInput,
 	minimum: number,
 	options: ContrastOptions = {},
-): boolean => getContrastRatio(foreground, background, options) >= minimum;
+): boolean => getContrastRatio(upper, under, options) >= minimum;

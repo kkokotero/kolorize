@@ -15,7 +15,7 @@ describe("flat module exports", () => {
 		});
 
 		expect(corrected.corrected.hex.hex).toBe("#ffffff");
-		expect(suggestContrastColor("#000000", { role: "foreground" })?.hex).toBe(
+		expect(suggestContrastColor("#000000", { role: "upper" })?.hex).toBe(
 			"#ffffff",
 		);
 	});

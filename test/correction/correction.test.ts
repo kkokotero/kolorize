@@ -79,15 +79,29 @@ describe("correctColor", () => {
 		expect(result.corrected.hex.hex).toBe(original.hex.hex);
 	});
 
-	it("enforces a contrast target against a background", () => {
+	it("enforces a contrast target for the upper layer", () => {
 		const original = Hct.hex("#777777");
 		const result = correctColor(original, {
-			background: "#ffffff",
+			against: "#ffffff",
 			minContrast: 7,
 		});
 
 		expect(result.corrected.tone).toBeLessThan(original.tone);
 		expect(result.contrast?.passesAAA).toBe(true);
+		expect(result.contrast?.ratio).toBeGreaterThanOrEqual(7);
+	});
+
+	it("can correct the under layer against a fixed upper color", () => {
+		const original = Hct.hex("#777777");
+		const result = correctColor(original, {
+			against: "#000000",
+			role: "under",
+			minContrast: 7,
+		});
+
+		expect(result.corrected.tone).toBeGreaterThan(original.tone);
+		expect(result.contrast?.upper).toBe("#000000");
+		expect(result.contrast?.under).toBe(result.corrected.hex.hex);
 		expect(result.contrast?.ratio).toBeGreaterThanOrEqual(7);
 	});
 

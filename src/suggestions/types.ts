@@ -8,8 +8,8 @@ import type { ContrastReport } from "../contrast/types";
 import type { Hct } from "../hct";
 import type { ColorInput } from "../internal/types";
 
-/** Which side of the pair the input color occupies. */
-export type ContrastRole = "foreground" | "background";
+/** Layer occupied by each generated candidate. */
+export type ContrastRole = "upper" | "under";
 
 /** Origin of a generated contrast candidate. */
 export type ContrastSuggestionSource =
@@ -22,8 +22,8 @@ export type ContrastSuggestionSource =
 /** Options for {@link suggestContrastColors}. */
 export interface ContrastSuggestionOptions {
 	/**
-	 * Side occupied by the input color. Defaults to `"foreground"`, so the
-	 * generated candidates are foregrounds on top of the input.
+	 * Layer occupied by each candidate. Defaults to `"upper"`, placing the
+	 * candidate above the input color.
 	 */
 	role?: ContrastRole;
 	/** Maximum number of suggestions. Defaults to `5`. */
@@ -58,10 +58,10 @@ export interface ContrastSuggestion {
 
 /** Suggestions in both directions for the same input color. */
 export interface ContrastSuggestionsBothWays {
-	/** Candidates to use as foreground when the input is the background. */
-	foreground: ContrastSuggestion[];
-	/** Candidates to use as background when the input is the foreground. */
-	background: ContrastSuggestion[];
+	/** Candidates to place above the input color. */
+	upper: ContrastSuggestion[];
+	/** Candidates to place beneath the input color. */
+	under: ContrastSuggestion[];
 }
 
 /** Options for {@link suggestContrastColorsBothWays}. */
@@ -69,8 +69,8 @@ export type BothWaysOptions = Omit<ContrastSuggestionOptions, "role">;
 
 /** Best candidate in each direction. */
 export interface ContrastSuggestionPair {
-	/** Best foreground candidate when the input is the background. */
-	foreground: ContrastSuggestion | undefined;
-	/** Best background candidate when the input is the foreground. */
-	background: ContrastSuggestion | undefined;
+	/** Best candidate to place above the input color. */
+	upper: ContrastSuggestion | undefined;
+	/** Best candidate to place beneath the input color. */
+	under: ContrastSuggestion | undefined;
 }

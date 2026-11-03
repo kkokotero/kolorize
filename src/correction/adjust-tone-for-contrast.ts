@@ -21,9 +21,9 @@ import type { AdjustToneForContrastOptions } from "./types";
  * returned instead.
  *
  * @param color - Color to adjust.
- * @param background - Background color used for the contrast calculation.
+ * @param against - Fixed color in the other layer.
  * @param minimum - Required WCAG contrast ratio.
- * @param options - Search direction, tone bounds, step, and alpha backdrop.
+ * @param options - Layer role, search direction, tone bounds, step, and backdrop.
  * @returns The adjusted color, or the closest option when the target is
  * unreachable.
  *
@@ -35,46 +35,49 @@ import type { AdjustToneForContrastOptions } from "./types";
  */
 export const adjustToneForContrast = (
 	color: ColorInput,
-	background: ColorInput,
+	against: ColorInput,
 	minimum: number,
 	options: AdjustToneForContrastOptions = {},
 ): Hct => {
-	const source = asHct(color);
-	const target = asHct(background);
+	const originalColor = asHct(color);
+	const fixedColor = asHct(against);
+	const role = options.role ?? "upper";
 	const contrastOptions: ContrastOptions =
 		options.backdrop !== undefined ? { backdrop: options.backdrop } : {};
-	const ratioOf = (candidate: Hct): number =>
-		getContrastRatio(candidate, target, contrastOptions);
+	const getCandidateRatio = (candidateColor: Hct): number =>
+		role === "upper"
+			? getContrastRatio(candidateColor, fixedColor, contrastOptions)
+			: getContrastRatio(fixedColor, candidateColor, contrastOptions);
 
-	if (ratioOf(source) >= minimum) {
-		return source;
+	if (getCandidateRatio(originalColor) >= minimum) {
+		return originalColor;
 	}
 
 	const [minimumTone, maximumTone] = options.toneRange ?? [0, 100];
 	const candidates = buildToneCandidates(
-		source.tone,
+		originalColor.tone,
 		minimumTone,
 		maximumTone,
 		options.step ?? 1,
 		options.prefer ?? "closest",
 	);
 
-	let best = source;
-	let bestRatio = ratioOf(source);
+	let bestCandidate = originalColor;
+	let bestRatio = getCandidateRatio(originalColor);
 
 	for (const tone of candidates) {
-		const candidate = source.with({ t: tone });
-		const ratio = ratioOf(candidate);
+		const candidateColor = originalColor.with({ t: tone });
+		const ratio = getCandidateRatio(candidateColor);
 
 		if (ratio > bestRatio) {
-			best = candidate;
+			bestCandidate = candidateColor;
 			bestRatio = ratio;
 		}
 
 		if (ratio >= minimum) {
-			return candidate;
+			return candidateColor;
 		}
 	}
 
-	return best;
+	return bestCandidate;
 };

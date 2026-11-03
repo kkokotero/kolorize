@@ -41,14 +41,21 @@ describe("getContrastRatio", () => {
 		expect(getContrastRatio("#123456", "#123456")).toBeCloseTo(1, 10);
 	});
 
-	it("accounts for foreground alpha", () => {
+	it("composites upper-layer alpha over the under color", () => {
 		const ratio = getContrastRatio("#00000080", "#ffffff");
 
 		expect(ratio).toBeGreaterThan(3.5);
 		expect(ratio).toBeLessThan(5);
 	});
 
-	it("uses the configured backdrop for background alpha", () => {
+	it("respects layer order when both colors are translucent", () => {
+		const upperOverUnder = getContrastRatio("#00000080", "#ffffff80");
+		const underOverUpper = getContrastRatio("#ffffff80", "#00000080");
+
+		expect(upperOverUnder).not.toBeCloseTo(underOverUpper, 3);
+	});
+
+	it("uses the configured backdrop for under-layer alpha", () => {
 		expect(
 			getContrastRatio("#ffffff", "#00000000", { backdrop: "#ffffff" }),
 		).toBeCloseTo(1, 10);
@@ -68,6 +75,8 @@ describe("getContrastReport", () => {
 		expect(report.passesAALarge).toBe(true);
 		expect(report.passesUI).toBe(true);
 		expect(report.level).toBe("AAA");
+		expect(report.upper).toBe("#000000");
+		expect(report.under).toBe("#ffffff");
 	});
 
 	it("keeps the known #777777 edge just below AA on white", () => {

@@ -13,8 +13,13 @@ import type {
 	ToneRange,
 } from "../internal/types";
 
+/** Layer being modified relative to the fixed color. */
+export type ContrastLayer = "upper" | "under";
+
 /** Options for {@link adjustToneForContrast}. */
 export interface AdjustToneForContrastOptions {
+	/** Layer occupied by the color being adjusted. Defaults to `"upper"`. */
+	role?: ContrastLayer;
 	/** Preferred direction when more than one tone satisfies the target. */
 	prefer?: ContrastPreference;
 	/** Tone bounds used during the search. Defaults to `[0, 100]`. */
@@ -27,9 +32,11 @@ export interface AdjustToneForContrastOptions {
 
 /** Options for {@link correctColor}. */
 export interface CorrectionOptions {
-	/** Background against which the corrected color must be evaluated. */
-	background?: ColorInput;
-	/** Minimum WCAG contrast ratio against {@link CorrectionOptions.background}. */
+	/** Fixed color in the other layer for contrast correction and reporting. */
+	against?: ColorInput;
+	/** Layer occupied by the color being corrected. Defaults to `"upper"`. */
+	role?: ContrastLayer;
+	/** Minimum WCAG contrast ratio against {@link CorrectionOptions.against}. */
 	minContrast?: number;
 	/** Preferred direction when correcting contrast. Defaults to `"closest"`. */
 	prefer?: ContrastPreference;
@@ -73,6 +80,6 @@ export interface CorrectionResult {
 	tone: CorrectionAdjustment;
 	/** Chroma adjustment details. */
 	chroma: CorrectionAdjustment;
-	/** Contrast report when a background was supplied. */
+	/** Contrast report when {@link CorrectionOptions.against} was supplied. */
 	contrast?: ContrastReport;
 }

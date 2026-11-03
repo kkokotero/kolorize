@@ -7,25 +7,25 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("suggestContrastColor", () => {
-	it("returns black as the strongest foreground for a mid gray", () => {
+	it("returns black as the strongest upper color for a mid gray", () => {
 		const best = suggestContrastColor("#777777");
 
 		expect(best?.hex).toBe("#000000");
 		expect(best?.source).toBe("neutral");
 	});
 
-	it("returns white for a black background", () => {
-		const best = suggestContrastColor("#000000", { role: "foreground" });
+	it("returns white above a black under color", () => {
+		const best = suggestContrastColor("#000000", { role: "upper" });
 
 		expect(best?.hex).toBe("#ffffff");
 		expect(best?.ratio).toBeCloseTo(21, 10);
 	});
 
-	it("returns black as the strongest background for white text", () => {
-		const best = suggestContrastColor("#ffffff", { role: "background" });
+	it("returns black as the strongest under color for white text", () => {
+		const best = suggestContrastColor("#ffffff", { role: "under" });
 
 		expect(best?.hex).toBe("#000000");
-		expect(best?.report.background).toBe("#000000");
+		expect(best?.report.under).toBe("#000000");
 	});
 
 	it("returns undefined when every candidate is filtered out", () => {
@@ -87,10 +87,10 @@ describe("suggestContrastColorsBothWays", () => {
 			minRatio: 1,
 		});
 
-		expect(both.foreground).toHaveLength(3);
-		expect(both.background).toHaveLength(3);
-		expect(both.foreground[0]?.report.background).toBe("#777777");
-		expect(both.background[0]?.report.foreground).toBe("#777777");
+		expect(both.upper).toHaveLength(3);
+		expect(both.under).toHaveLength(3);
+		expect(both.upper[0]?.report.under).toBe("#777777");
+		expect(both.under[0]?.report.upper).toBe("#777777");
 	});
 });
 
@@ -98,9 +98,9 @@ describe("suggestContrastPair", () => {
 	it("returns the strongest candidate in each direction", () => {
 		const pair = suggestContrastPair("#777777");
 
-		expect(pair.foreground).toBeDefined();
-		expect(pair.background).toBeDefined();
-		expect(pair.foreground?.ratio).toBeGreaterThan(1);
-		expect(pair.background?.ratio).toBeGreaterThan(1);
+		expect(pair.upper).toBeDefined();
+		expect(pair.under).toBeDefined();
+		expect(pair.upper?.ratio).toBeGreaterThan(1);
+		expect(pair.under?.ratio).toBeGreaterThan(1);
 	});
 });

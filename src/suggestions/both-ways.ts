@@ -15,9 +15,8 @@ import type {
 /**
  * Finds the best contrasting colors in both directions.
  *
- * The result contains foreground candidates for when the input is used as a
- * background, and background candidates for when the input is used as a
- * foreground.
+ * The result contains upper-layer candidates for when the input is under, and
+ * under-layer candidates for when the input is upper.
  *
  * @param color - Source color.
  * @param options - Count, filters, and generation options.
@@ -27,8 +26,8 @@ export const suggestContrastColorsBothWays = (
 	color: ColorInput,
 	options: BothWaysOptions = {},
 ): ContrastSuggestionsBothWays => ({
-	foreground: suggestContrastColors(color, { ...options, role: "foreground" }),
-	background: suggestContrastColors(color, { ...options, role: "background" }),
+	upper: suggestContrastColors(color, { ...options, role: "upper" }),
+	under: suggestContrastColors(color, { ...options, role: "under" }),
 });
 
 /**
@@ -36,7 +35,7 @@ export const suggestContrastColorsBothWays = (
  *
  * @param color - Source color.
  * @param options - Filters and generation options.
- * @returns The best foreground and background candidates.
+ * @returns The best upper-layer and under-layer candidates.
  */
 export const suggestContrastPair = (
 	color: ColorInput,
@@ -45,7 +44,7 @@ export const suggestContrastPair = (
 	const both = suggestContrastColorsBothWays(color, { ...options, count: 1 });
 
 	return {
-		foreground: both.foreground[0],
-		background: both.background[0],
+		upper: both.upper[0],
+		under: both.under[0],
 	};
 };

@@ -8,6 +8,7 @@ export { adjustToneForContrast } from "./adjust-tone-for-contrast";
 export { correctColor } from "./correct-color";
 export type {
 	AdjustToneForContrastOptions,
+	ContrastLayer,
 	CorrectionAdjustment,
 	CorrectionOptions,
 	CorrectionResult,

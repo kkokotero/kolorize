@@ -24,7 +24,7 @@ const DEFAULT_COUNT = 5;
  *
  * @param candidate - Generated candidate.
  * @param source - Input color.
- * @param role - Side occupied by the input color.
+ * @param role - Layer occupied by the candidate.
  * @param options - Backdrop used for translucent colors.
  * @returns Suggestion with ratio, report, and origin.
  */
@@ -34,9 +34,9 @@ const toSuggestion = (
 	role: ContrastRole,
 	options: ContrastOptions,
 ): ContrastSuggestion => {
-	const foreground = role === "foreground" ? candidate.color : source;
-	const background = role === "foreground" ? source : candidate.color;
-	const report = getContrastReport(foreground, background, options);
+	const upper = role === "upper" ? candidate.color : source;
+	const under = role === "upper" ? source : candidate.color;
+	const report = getContrastReport(upper, under, options);
 
 	return {
 		color: candidate.color,
@@ -50,11 +50,10 @@ const toSuggestion = (
 /**
  * Finds the best contrasting colors for a source color.
  *
- * The input color can be treated as the background or as the foreground:
+ * The generated candidate can occupy either layer:
  *
- * - `role: "foreground"` (default) returns candidates to place on top of the
- *   input.
- * - `role: "background"` returns candidates to place behind the input.
+ * - `role: "upper"` (default) returns candidates to place above the input.
+ * - `role: "under"` returns candidates to place beneath the input.
  *
  * Results are sorted from highest to lowest contrast ratio and deduplicated by
  * hex. Use `minRatio` to discard candidates that do not reach a target, or
@@ -79,7 +78,7 @@ export const suggestContrastColors = (
 	options: ContrastSuggestionOptions = {},
 ): ContrastSuggestion[] => {
 	const source = asHct(color);
-	const role = options.role ?? "foreground";
+	const role = options.role ?? "upper";
 	const count = Math.max(0, Math.floor(options.count ?? DEFAULT_COUNT));
 
 	if (count === 0) {

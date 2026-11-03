@@ -40,12 +40,12 @@ export const getRelativeLuminance = (
 /**
  * Computes the WCAG contrast ratio between two colors.
  *
- * The ratio is symmetric: swapping foreground and background produces the same
- * number. Foreground alpha is composited over the background, and background
- * alpha is composited over {@link ContrastOptions.backdrop}.
+ * The ratio is symmetric for opaque colors. The upper color is composited over
+ * the under color, and under alpha is composited over
+ * {@link ContrastOptions.backdrop}.
  *
- * @param foreground - Foreground color.
- * @param background - Background color.
+ * @param upper - Color in the upper layer.
+ * @param under - Color in the under layer.
  * @param options - Optional backdrop for translucent colors.
  * @returns Contrast ratio in `[1, 21]`.
  *
@@ -55,21 +55,21 @@ export const getRelativeLuminance = (
  * ```
  */
 export const getContrastRatio = (
-	foreground: ColorInput,
-	background: ColorInput,
+	upper: ColorInput,
+	under: ColorInput,
 	options: ContrastOptions = {},
 ): number => {
 	const backdropRgb = flattenRgb(
 		asHct(options.backdrop ?? "#ffffff"),
 		WHITE_RGB,
 	);
-	const backgroundRgb = flattenRgb(asHct(background), backdropRgb);
-	const foregroundRgb = flattenRgb(asHct(foreground), backgroundRgb);
+	const underRgb = flattenRgb(asHct(under), backdropRgb);
+	const upperRgb = flattenRgb(asHct(upper), underRgb);
 
-	const foregroundLuminance = luminanceFromRgb(foregroundRgb);
-	const backgroundLuminance = luminanceFromRgb(backgroundRgb);
-	const lighter = Math.max(foregroundLuminance, backgroundLuminance);
-	const darker = Math.min(foregroundLuminance, backgroundLuminance);
+	const upperLuminance = luminanceFromRgb(upperRgb);
+	const underLuminance = luminanceFromRgb(underRgb);
+	const lighter = Math.max(upperLuminance, underLuminance);
+	const darker = Math.min(upperLuminance, underLuminance);
 
 	return (lighter + 0.05) / (darker + 0.05);
 };

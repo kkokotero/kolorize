@@ -32,8 +32,8 @@ export interface ContrastOptions {
 	/**
 	 * Opaque backdrop used to flatten translucent colors. Defaults to white.
 	 *
-	 * Foreground alpha is composited over the background, and background alpha
-	 * is composited over this backdrop before relative luminance is measured.
+	 * Upper alpha is composited over the under color, and under alpha is
+	 * composited over this backdrop before relative luminance is measured.
 	 */
 	backdrop?: ColorInput;
 
@@ -51,12 +51,12 @@ export interface ContrastCheck {
 	passes: boolean;
 }
 
-/** Full WCAG report for a foreground/background pair. */
+/** Full WCAG report for an upper/under color pair. */
 export interface ContrastReport {
-	/** Foreground color as a hex string, including alpha when translucent. */
-	foreground: string;
-	/** Background color as a hex string, including alpha when translucent. */
-	background: string;
+	/** Upper-layer color as a hex string, including alpha when translucent. */
+	upper: string;
+	/** Under-layer color as a hex string, including alpha when translucent. */
+	under: string;
 	/** Measured WCAG contrast ratio. */
 	ratio: number;
 	/** Normal text check at the AA threshold. */

@@ -40,7 +40,7 @@ const NEAR_GRAY_CHROMA = 2.5;
  * - Caps chroma at `80` so very saturated colors become less aggressive.
  * - Preserves grayscale colors instead of adding chroma.
  * - Optionally searches for a tone that satisfies a contrast target against a
- *   background.
+ *   fixed color in the other layer.
  *
  * Every default can be overridden through {@link CorrectionOptions}. Use
  * `toneRange: [0, 100]` and `chromaRange: [0, 200]` to disable aesthetic
@@ -56,7 +56,7 @@ const NEAR_GRAY_CHROMA = 2.5;
  * result.corrected.chroma <= 80; // true
  *
  * const accessible = correctColor("#777777", {
- *   background: "#ffffff",
+ *   against: "#ffffff",
  *   minContrast: 7,
  * });
  * accessible.contrast?.passesAAA; // true
@@ -74,6 +74,7 @@ export const correctColor = (
 		options.chromaRange ?? DEFAULT_CHROMA_RANGE,
 	);
 	const preserveGrayscale = options.preserveGrayscale ?? true;
+	const role = options.role ?? "upper";
 
 	const tone = clamp(original.tone, minimumTone, maximumTone);
 	const chroma =
@@ -83,17 +84,18 @@ export const correctColor = (
 
 	let corrected = Hct.from(original.hue, chroma, tone, original.alpha);
 
-	if (options.background !== undefined && options.minContrast !== undefined) {
+	if (options.against !== undefined && options.minContrast !== undefined) {
 		const adjustOptions: AdjustToneForContrastOptions = {
 			toneRange: options.contrastToneRange ?? [0, 100],
 			step: options.step ?? 1,
+			role,
 			...(options.prefer !== undefined ? { prefer: options.prefer } : {}),
 			...(options.backdrop !== undefined ? { backdrop: options.backdrop } : {}),
 		};
 
 		corrected = adjustToneForContrast(
 			corrected,
-			options.background,
+			options.against,
 			options.minContrast,
 			adjustOptions,
 		);
@@ -102,8 +104,10 @@ export const correctColor = (
 	const contrastOptions: ContrastOptions =
 		options.backdrop !== undefined ? { backdrop: options.backdrop } : {};
 	const contrast =
-		options.background !== undefined
-			? getContrastReport(corrected, options.background, contrastOptions)
+		options.against !== undefined
+			? role === "upper"
+				? getContrastReport(corrected, options.against, contrastOptions)
+				: getContrastReport(options.against, corrected, contrastOptions)
 			: undefined;
 
 	return {
