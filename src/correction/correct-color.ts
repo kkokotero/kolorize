@@ -15,13 +15,8 @@ import type {
 	AdjustToneForContrastOptions,
 	CorrectionOptions,
 	CorrectionResult,
+	CorrectionStrength,
 } from "./types";
-
-/** Default comfortable tone range used by {@link correctColor}. */
-const DEFAULT_TONE_RANGE: ToneRange = [8, 92];
-
-/** Default comfortable chroma range used by {@link correctColor}. */
-const DEFAULT_CHROMA_RANGE: ChromaRange = [0, 80];
 
 /**
  * CAM16 reports a small residual chroma for neutral sRGB grays (about 1.9 for
@@ -30,21 +25,40 @@ const DEFAULT_CHROMA_RANGE: ChromaRange = [0, 80];
  */
 const NEAR_GRAY_CHROMA = 2.5;
 
+const CORRECTION_PROFILES: Record<
+	CorrectionStrength,
+	{ toneRange: ToneRange; chromaRange: ChromaRange; maxHueShift: number }
+> = {
+	soft: { toneRange: [8, 92], chromaRange: [0, 80], maxHueShift: 0 },
+	medium: { toneRange: [10, 90], chromaRange: [0, 48], maxHueShift: 7.5 },
+	strong: { toneRange: [14, 86], chromaRange: [0, 32], maxHueShift: 15 },
+};
+
+const harmonizeHue = (
+	hue: number,
+	towardHue: number,
+	maximumShift: number,
+): number => {
+	const difference = ((towardHue - hue + 540) % 360) - 180;
+	const shift =
+		Math.sign(difference) * Math.min(Math.abs(difference) / 2, maximumShift);
+	return (hue + shift + 360) % 360;
+};
+
 /**
- * Applies a conservative aesthetic correction to a color.
+ * Applies a perceptual color correction with optional comfort intensity.
  *
  * The default behavior:
  *
- * - Keeps hue unchanged.
- * - Pulls tone into `[8, 92]` so near-black and near-white colors are softened.
- * - Caps chroma at `80` so very saturated colors become less aggressive.
+ * - Uses a configurable comfort profile to soften tone and chroma.
+ * - Keeps hue unchanged at soft strength; medium and strong harmonize it
+ *   slightly toward `against`.
  * - Preserves grayscale colors instead of adding chroma.
  * - Optionally searches for a tone that satisfies a contrast target against a
  *   fixed color in the other layer.
  *
- * Every default can be overridden through {@link CorrectionOptions}. Use
- * `toneRange: [0, 100]` and `chromaRange: [0, 200]` to disable aesthetic
- * clamping.
+ * `strength` defaults to `"soft"` to preserve the original behavior. Explicit
+ * tone and chroma ranges override the selected profile.
  *
  * @param color - Color to correct.
  * @param options - Aesthetic bounds and optional contrast target.
@@ -52,8 +66,11 @@ const NEAR_GRAY_CHROMA = 2.5;
  *
  * @example
  * ```ts
- * const result = correctColor("#00ff00");
- * result.corrected.chroma <= 80; // true
+ * const result = correctColor("#00ff40", {
+ *   against: "#ff0000",
+ *   strength: "strong",
+ * });
+ * result.corrected.chroma <= 32; // true
  *
  * const accessible = correctColor("#777777", {
  *   against: "#ffffff",
@@ -67,14 +84,24 @@ export const correctColor = (
 	options: CorrectionOptions = {},
 ): CorrectionResult => {
 	const original = asHct(color);
+	const profile = CORRECTION_PROFILES[options.strength ?? "soft"];
 	const [minimumTone, maximumTone] = normalizeRange(
-		options.toneRange ?? DEFAULT_TONE_RANGE,
+		options.toneRange ?? profile.toneRange,
 	);
 	const [minimumChroma, maximumChroma] = normalizeRange(
-		options.chromaRange ?? DEFAULT_CHROMA_RANGE,
+		options.chromaRange ?? profile.chromaRange,
 	);
 	const preserveGrayscale = options.preserveGrayscale ?? true;
 	const role = options.role ?? "upper";
+	const fixedColor =
+		options.against !== undefined ? asHct(options.against) : undefined;
+	const hue =
+		fixedColor !== undefined &&
+		profile.maxHueShift > 0 &&
+		original.chroma >= NEAR_GRAY_CHROMA &&
+		fixedColor.chroma >= NEAR_GRAY_CHROMA
+			? harmonizeHue(original.hue, fixedColor.hue, profile.maxHueShift)
+			: original.hue;
 
 	const tone = clamp(original.tone, minimumTone, maximumTone);
 	const chroma =
@@ -82,7 +109,7 @@ export const correctColor = (
 			? original.chroma
 			: clamp(original.chroma, minimumChroma, maximumChroma);
 
-	let corrected = Hct.from(original.hue, chroma, tone, original.alpha);
+	let corrected = Hct.from(hue, chroma, tone, original.alpha);
 
 	if (options.against !== undefined && options.minContrast !== undefined) {
 		const adjustOptions: AdjustToneForContrastOptions = {

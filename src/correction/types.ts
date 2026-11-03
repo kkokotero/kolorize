@@ -16,6 +16,9 @@ import type {
 /** Layer being modified relative to the fixed color. */
 export type ContrastLayer = "upper" | "under";
 
+/** Intensity of the color comfort adjustments. */
+export type CorrectionStrength = "soft" | "medium" | "strong";
+
 /** Options for {@link adjustToneForContrast}. */
 export interface AdjustToneForContrastOptions {
 	/** Layer occupied by the color being adjusted. Defaults to `"upper"`. */
@@ -36,6 +39,12 @@ export interface CorrectionOptions {
 	against?: ColorInput;
 	/** Layer occupied by the color being corrected. Defaults to `"upper"`. */
 	role?: ContrastLayer;
+	/**
+	 * Color comfort adjustment intensity. Defaults to `"soft"` to preserve the
+	 * existing correction behavior. Stronger levels reduce chroma and harmonize
+	 * hue toward `against` when it is chromatic.
+	 */
+	strength?: CorrectionStrength;
 	/** Minimum WCAG contrast ratio against {@link CorrectionOptions.against}. */
 	minContrast?: number;
 	/** Preferred direction when correcting contrast. Defaults to `"closest"`. */
@@ -60,6 +69,15 @@ export interface CorrectionOptions {
 	backdrop?: ColorInput;
 }
 
+/** Options for correcting both colors in a contrast pair. */
+export interface CorrectionPairOptions extends Omit<
+	CorrectionOptions,
+	"against" | "role"
+> {
+	/** Layer whose tone is adjusted to reach `minContrast`. Defaults to `"upper"`. */
+	role?: ContrastLayer;
+}
+
 /** A single numeric adjustment. */
 export interface CorrectionAdjustment {
 	/** Value before correction. */
@@ -82,4 +100,14 @@ export interface CorrectionResult {
 	chroma: CorrectionAdjustment;
 	/** Contrast report when {@link CorrectionOptions.against} was supplied. */
 	contrast?: ContrastReport;
+}
+
+/** Result of correcting both layers of a color pair. */
+export interface CorrectionPairResult {
+	/** Corrected upper-layer color and its adjustments. */
+	upper: CorrectionResult;
+	/** Corrected under-layer color and its adjustments. */
+	under: CorrectionResult;
+	/** Contrast report for the final corrected pair. */
+	contrast: ContrastReport;
 }

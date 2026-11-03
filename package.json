@@ -24,6 +24,28 @@
 	],
 	"type": "module",
 	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./hct": {
+			"types": "./dist/hct/index.d.ts",
+			"import": "./dist/hct/index.js"
+		},
+		"./contrast": {
+			"types": "./dist/contrast/index.d.ts",
+			"import": "./dist/contrast/index.js"
+		},
+		"./correction": {
+			"types": "./dist/correction/index.d.ts",
+			"import": "./dist/correction/index.js"
+		},
+		"./suggestions": {
+			"types": "./dist/suggestions/index.d.ts",
+			"import": "./dist/suggestions/index.js"
+		}
+	},
 	"publishConfig": {
 		"access": "public",
 		"provenance": true

@@ -1,7 +1,14 @@
 import { getContrastReport } from "@kolorize/contrast";
-import { adjustToneForContrast, correctColor } from "@kolorize/correction";
+import {
+	adjustToneForContrast,
+	correctColor,
+	correctColorPair,
+} from "@kolorize/correction";
 import { Hct } from "@kolorize/hct";
 import { describe, expect, it } from "vitest";
+
+const hueDistance = (first: number, second: number): number =>
+	Math.abs(((second - first + 540) % 360) - 180);
 
 describe("adjustToneForContrast", () => {
 	it("returns the source when it already meets the target", () => {
@@ -51,6 +58,63 @@ describe("correctColor", () => {
 		expect(result.corrected.tone).toBeGreaterThanOrEqual(8);
 		expect(result.corrected.tone).toBeLessThanOrEqual(92);
 		expect(result.corrected.hue).toBeCloseTo(original.hue, 10);
+	});
+
+	it("offers progressively stronger color comfort levels", () => {
+		const original = Hct.hex("#00ff40");
+		const against = Hct.hex("#ff0000");
+		const strengths = ["soft", "medium", "strong"] as const;
+		const results = strengths.map((strength) =>
+			correctColor(original, {
+				against,
+				minContrast: 4.5,
+				strength,
+			}),
+		);
+
+		expect(results[0]!.corrected.chroma).toBeLessThanOrEqual(80);
+		expect(results[1]!.corrected.chroma).toBeLessThanOrEqual(48);
+		expect(results[2]!.corrected.chroma).toBeLessThanOrEqual(32);
+		expect(results[0]!.corrected.chroma).toBeGreaterThanOrEqual(
+			results[1]!.corrected.chroma,
+		);
+		expect(results[1]!.corrected.chroma).toBeGreaterThanOrEqual(
+			results[2]!.corrected.chroma,
+		);
+		expect(hueDistance(results[1]!.corrected.hue, against.hue)).toBeLessThan(
+			hueDistance(original.hue, against.hue),
+		);
+		expect(hueDistance(results[2]!.corrected.hue, against.hue)).toBeLessThan(
+			hueDistance(results[1]!.corrected.hue, against.hue),
+		);
+
+		for (const result of results) {
+			expect(result.contrast?.ratio).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+
+	it("softens both colors in a pair and reports the final contrast", () => {
+		const result = correctColorPair("#00ff40", "#ff0000", {
+			minContrast: 4.5,
+			strength: "medium",
+		});
+
+		expect(result.upper.corrected.chroma).toBeLessThanOrEqual(48);
+		expect(result.under.corrected.chroma).toBeLessThanOrEqual(48);
+		expect(result.contrast.ratio).toBeGreaterThanOrEqual(4.5);
+		expect(result.upper.contrast).toEqual(result.contrast);
+		expect(result.under.contrast).toEqual(result.contrast);
+	});
+
+	it("can prioritize contrast adjustment on the under layer", () => {
+		const result = correctColorPair("#ff0000", "#00ff40", {
+			role: "under",
+			minContrast: 4.5,
+			strength: "strong",
+		});
+
+		expect(result.under.corrected.chroma).toBeLessThanOrEqual(32);
+		expect(result.contrast.ratio).toBeGreaterThanOrEqual(4.5);
 	});
 
 	it("softens pure black by moving it into the tone range", () => {
