@@ -1,0 +1,23 @@
+{
+	"name": "kolorize-bench",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=22.12.0"
+	},
+	"scripts": {
+		"build": "npm run build --prefix .. && vite build",
+		"bench": "npm run build && node dist/bench.js",
+		"typecheck": "npm run build --prefix .. && tsc --noEmit",
+		"test": "npm run build --prefix .. && vitest run"
+	},
+	"devDependencies": {
+		"@types/node": "^22.15.0",
+		"@material/material-color-utilities": "0.4.0",
+		"colorjs.io": "0.7.1",
+		"tinybench": "6.2.5",
+		"typescript": "7.0.2",
+		"vite": "8.4.1",
+		"vitest": "5.1.2"
+	}
+}

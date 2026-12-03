@@ -1,0 +1,43 @@
+import {
+	Contrast as MaterialContrast,
+	Hct as MaterialHct,
+	argbFromHex,
+} from "@material/material-color-utilities";
+import Color from "colorjs.io";
+import { getContrastRatio } from "../../dist/contrast/index.js";
+import { Hct } from "../../dist/hct/index.js";
+
+export const kolorizeHctFromHex = (hex: string) => Hct.hex(hex);
+
+export const materialHctFromHex = (hex: string) =>
+	MaterialHct.fromInt(argbFromHex(hex));
+
+export const kolorizeArgbFromHct = (
+	hue: number,
+	chroma: number,
+	tone: number,
+): number => Hct.from(hue, chroma, tone).toArgb();
+
+export const materialArgbFromHct = (
+	hue: number,
+	chroma: number,
+	tone: number,
+): number => MaterialHct.from(hue, chroma, tone).toInt();
+
+export const kolorizeContrastRatio = (foreground: string, background: string) =>
+	getContrastRatio(foreground, background);
+
+export const materialContrastRatio = (
+	foreground: string,
+	background: string,
+): number => {
+	const foregroundTone = MaterialHct.fromInt(argbFromHex(foreground)).tone;
+	const backgroundTone = MaterialHct.fromInt(argbFromHex(background)).tone;
+	return MaterialContrast.ratioOfTones(foregroundTone, backgroundTone);
+};
+
+export const colorJsContrastRatio = (
+	foreground: string,
+	background: string,
+): number =>
+	new Color(foreground).contrast(new Color(background), "WCAG21");

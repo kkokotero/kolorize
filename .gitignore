@@ -3,6 +3,7 @@ node_modules/
 
 # Package manager lockfiles (project uses npm, but keep all ignored)
 package-lock.json
+!bench/package-lock.json
 pnpm-lock.yaml
 yarn.lock
 bun.lock

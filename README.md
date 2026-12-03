@@ -188,4 +188,9 @@ npm run typecheck
 npm run check
 ```
 
+## Benchmarks
+
+Para comparar las operaciones comunes de HCT y contraste con otras bibliotecas,
+consulta [`bench/README.md`](./bench/README.md).
+
 Kolorize is licensed under the [MIT License](./LICENSE).
