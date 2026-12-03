@@ -22,10 +22,13 @@
 import {
 	argbFromHex,
 	argbFromRgb,
+	clamp,
 	hexFromArgb,
 	hexaFromArgb,
+	luminanceFromTone,
 } from "../internal/core/channels";
 import { decodeHctFromArgb, encodeHctDetailed } from "../internal/core/hct";
+import { gammaCompressSrgbChannel } from "./color-science/srgb";
 import { normalizeHct } from "./coordinates";
 import { unpackHsl } from "./formats/hsl";
 import { unpackArgb, unpackRgb, unpackRgba } from "./formats/packed-rgb";
@@ -81,6 +84,17 @@ export class Hct {
 	 */
 	static from(hue: number, chroma: number, tone: number, alpha = 1): Hct {
 		const coordinates = normalizeHct(hue, chroma, tone);
+		// Fast path: achromatic colors need no CAM16 gamut solving.
+		if (coordinates.c === 0) {
+			const y = luminanceFromTone(coordinates.t);
+			const gray = gammaCompressSrgbChannel(y);
+			const argb =
+				((clamp(Math.round(alpha * 255), 0, 255) & 255) << 24) |
+				((gray & 255) << 16) |
+				((gray & 255) << 8) |
+				(gray & 255);
+			return new Hct(coordinates.h, 0, coordinates.t, alpha, argb);
+		}
 		const encoded = encodeHctDetailed(
 			coordinates.h,
 			coordinates.c,

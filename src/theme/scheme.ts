@@ -81,9 +81,10 @@ export class Scheme implements ThemeColorScheme {
 		const cached = this.renderedColors.get(key);
 		if (cached !== undefined) return cached;
 		const color = this.palette(name, chromaMultiplier).getTone(normalizedTone);
-		const rendered = Hct.hex(color.hex.hex);
-		this.renderedColors.set(key, rendered);
-		return rendered;
+		// The palette already returns a gamut-encoded color (packedArgb is final).
+		// Return it directly to avoid redundant Hct object creation.
+		this.renderedColors.set(key, color);
+		return color;
 	}
 
 	protected findBestToneForChroma(
@@ -93,12 +94,11 @@ export class Scheme implements ThemeColorScheme {
 	): number {
 		let tone = startTone;
 		let answer = tone;
-		let bestChroma = Hct.hex(palette.getTone(tone).hex.hex).chroma;
+		let bestChroma = palette.getTone(tone).chroma;
 		while (bestChroma < palette.chroma) {
 			if (tone < 0 || tone > 100) break;
 			tone += decreaseTone ? -1 : 1;
-			const candidate = palette.getTone(tone);
-			const candidateChroma = Hct.hex(candidate.hex.hex).chroma;
+			const candidateChroma = palette.getTone(tone).chroma;
 			if (bestChroma < candidateChroma) {
 				bestChroma = candidateChroma;
 				answer = tone;
