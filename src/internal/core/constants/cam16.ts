@@ -1,25 +1,15 @@
 /**
- * Precomputed color-science constants.
+ * Precomputed CAM16 constants for the fixed D65 / average-surround viewing
+ * conditions used by HCT.
  *
- * Every value here is a literal: no matrix multiplication, exponentiation or
- * array allocation happens when the module is imported. The numbers were
- * generated from the original runtime expressions so behaviour is preserved
- * bit-for-bit while keeping the module free of side effects.
+ * All values are literals: no matrix multiplication or exponentiation happens
+ * when the module is imported.
  *
- * @module internal/core/constants
+ * @module internal/core/constants/cam16
  */
 
 /** Degrees to radians. */
 export const DEG_TO_RAD = 0.017453292519943295;
-
-/** CIE lightness threshold between the linear and cubic branches. */
-export const EPSILON = 0.0088564516790356311;
-
-/** CIE lightness scaling constant for the low-luminance branch. */
-export const KAPPA = 903.2962962962963;
-
-/** Exponent used by the sRGB transfer function. */
-export const SRGB_GAMMA = 0.41666666666666669;
 
 /** CAM16 matrix projecting linear sRGB onto cone responses (M16 · sRGB→XYZ). */
 export const SRGB_TO_CONE = [
@@ -61,7 +51,7 @@ export const ADAPTATION_D = 0.84508963284921135;
 /** CAM16 base nonlinear response. */
 export const BASE_FL = 0.38848145378003529;
 
-/** Achromatic response of the reference white. */
+/** Achromatic response of the adapted reference white point. */
 export const WHITE_POINT_AW = 29.980997194447337;
 
 /** CAM16 chroma normalization factor. */
@@ -69,24 +59,3 @@ export const CHROMA_FACTOR_KC = 0.88345256704085917;
 
 /** CAM16 radial-to-chroma constant. */
 export const CONSTANT_P1 = 3911.2276170995219;
-
-/** Minimum ratio for AA normal text (WCAG 2.1). */
-export const AA = 4.5;
-
-/** Minimum ratio for AAA normal text (WCAG 2.1). */
-export const AAA = 7;
-
-/** Minimum ratio for AA large text (WCAG 2.1). */
-export const LARGE = 3;
-
-/** Minimum ratio for UI components and graphics (WCAG 2.1). */
-export const UI = 3;
-
-/** Red weight in the Rec. 709 relative-luminance formula. */
-export const LUMA_R = 0.2126;
-
-/** Green weight in the Rec. 709 relative-luminance formula. */
-export const LUMA_G = 0.7152;
-
-/** Blue weight in the Rec. 709 relative-luminance formula. */
-export const LUMA_B = 0.0722;
