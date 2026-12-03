@@ -6,7 +6,7 @@ describe("complete theme generation benchmarks", () => {
 	it("materializes the same common roles for both modes in every library", () => {
 		const benchmarkCases = createThemeBenchmarkCases();
 
-		expect(benchmarkCases).toHaveLength(2);
+		expect(benchmarkCases).toHaveLength(3);
 		for (const benchmarkCase of benchmarkCases) {
 			const colors = benchmarkCase.run();
 			if (!Array.isArray(colors)) {

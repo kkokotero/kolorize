@@ -2,10 +2,16 @@ import {
 	argbFromHex,
 	themeFromSourceColor,
 } from "@material/material-color-utilities";
+import {
+	Color as PanmdaaColor,
+	SchemeTonalSpot as PanmdaaSchemeTonalSpot,
+} from "@panmdaa/colors";
 
 import { createTheme, SchemeTonalSpot } from "../../src/theme/index.js";
 import type { ThemeColorScheme } from "../../src/theme/index.js";
 import type { BenchmarkCase } from "./cases";
+
+type PanmdaaScheme = InstanceType<typeof PanmdaaSchemeTonalSpot>;
 
 const roleNames = [
 	"primary",
@@ -37,7 +43,10 @@ const roleNames = [
 	"scrim",
 	"inverseSurface",
 	"inverseOnSurface",
-] as const satisfies readonly (keyof ThemeColorScheme)[];
+] as const satisfies readonly (
+	keyof ThemeColorScheme &
+		keyof PanmdaaScheme["colors"]
+)[];
 
 const seeds = [
 	"#6750a4",
@@ -76,14 +85,28 @@ export function createKolorizeTheme(seed: string): number[] {
 export function createMaterialTheme(seed: string): number[] {
 	const theme = themeFromSourceColor(argbFromHex(seed));
 	return [
-		...Object.values(theme.schemes.light.toJSON()),
-		...Object.values(theme.schemes.dark.toJSON()),
+		...roleNames.map((role) => theme.schemes.light[role]),
+		...roleNames.map((role) => theme.schemes.dark[role]),
 	];
+}
+
+function resolvePanmdaaRoles(scheme: PanmdaaScheme): number[] {
+	return roleNames.map((role) =>
+		scheme.colors[role]().getArgb(scheme),
+	);
+}
+
+export function createPanmdaaTheme(seed: `#${string}`): number[] {
+	const source = PanmdaaColor.fromHex(seed).toHct();
+	const light = new PanmdaaSchemeTonalSpot(source, false, 0);
+	const dark = new PanmdaaSchemeTonalSpot(source, true, 0);
+	return [...resolvePanmdaaRoles(light), ...resolvePanmdaaRoles(dark)];
 }
 
 export function createThemeBenchmarkCases(): BenchmarkCase[] {
 	const nextKolorizeSeed = createSeedCycle();
 	const nextMaterialSeed = createSeedCycle();
+	const nextPanmdaaSeed = createSeedCycle();
 
 	return [
 		{
@@ -93,6 +116,10 @@ export function createThemeBenchmarkCases(): BenchmarkCase[] {
 		{
 			name: "Material Color Utilities",
 			run: () => createMaterialTheme(nextMaterialSeed()),
+		},
+		{
+			name: "@panmdaa/colors",
+			run: () => createPanmdaaTheme(nextPanmdaaSeed()),
 		},
 	];
 }

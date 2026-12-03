@@ -12,4 +12,5 @@ test("Complete theme generation", async ({ bench }) => {
 	expect(
 		results.get("Material Color Utilities").throughput.mean,
 	).toBeGreaterThan(0);
+	expect(results.get("@panmdaa/colors").throughput.mean).toBeGreaterThan(0);
 });
