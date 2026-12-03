@@ -29,6 +29,7 @@ Kolorize is an ECMAScript module and has no runtime dependencies.
 | `kolorize/contrast`    | Measure luminance, calculate WCAG contrast, and build reports               |
 | `kolorize/correction`  | Correct a color or a layered color pair, with configurable comfort strength |
 | `kolorize/suggestions` | Generate contrast-oriented color alternatives                               |
+| `kolorize/theme`      | Generate HCT tonal palettes and light/dark semantic color schemes            |
 
 ## Architecture
 
@@ -168,6 +169,44 @@ for (const suggestion of alternatives) {
 	console.log(suggestion.hex, suggestion.ratio);
 }
 ```
+
+## Generate themes
+
+`createTheme` derives memoized tonal palettes and light/dark semantic roles
+from one primary seed. Secondary, tertiary, neutral, neutral-variant, and error
+palettes can be overridden without replacing the defaults for other roles.
+
+```ts
+import { createTheme } from "kolorize/theme";
+
+const theme = createTheme("#6750a4", {
+	paletteSeeds: { secondary: "#00a884" },
+});
+
+console.log(theme.light.primary.hex.hex);
+console.log(theme.dark.surface.hex.hex);
+```
+
+Only requested palette tones are rendered, and repeat requests reuse the same
+immutable `Hct` color instance.
+
+For a custom scheme, extend `Scheme` and override only the role getter you want
+to change. `createTheme` passes the seed, mode, and shared palettes to the
+custom class for both light and dark schemes:
+
+```ts
+import { createTheme, Scheme } from "kolorize/theme";
+
+class BrandScheme extends Scheme {
+  override get primary() {
+    return this.palettes.primary.getTone(this.mode === "light" ? 35 : 85);
+  }
+}
+
+const brandTheme = createTheme("#6750a4", { scheme: BrandScheme });
+```
+
+`LightScheme` and `DarkScheme` are also exported as the built-in defaults.
 
 ## Performance notes
 

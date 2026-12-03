@@ -1,0 +1,189 @@
+/**
+ * Base class for light/dark semantic color schemes.
+ *
+ * Override a role getter to customize it while preserving the defaults for
+ * all other roles.
+ *
+ * @module theme/scheme
+ */
+
+import { Hct } from "../hct";
+import { asHct } from "../internal/color";
+import type {
+	ThemeColorInput,
+	ThemeColorScheme,
+	ThemeMode,
+	ThemePaletteName,
+	ThemePalettes,
+} from "./types";
+
+/** Base implementation shared by the default and custom theme schemes. */
+export class Scheme implements ThemeColorScheme {
+	readonly seed: Hct;
+
+	constructor(
+		seed: ThemeColorInput,
+		readonly mode: ThemeMode,
+		readonly palettes: ThemePalettes,
+	) {
+		this.seed = asHct(seed);
+	}
+
+	get primary(): Hct {
+		return this.tone("primary", 40, 80);
+	}
+
+	get onPrimary(): Hct {
+		return this.tone("primary", 100, 20);
+	}
+
+	get primaryContainer(): Hct {
+		return this.tone("primary", 90, 30);
+	}
+
+	get onPrimaryContainer(): Hct {
+		return this.tone("primary", 10, 90);
+	}
+
+	get inversePrimary(): Hct {
+		return this.tone("primary", 80, 40);
+	}
+
+	get secondary(): Hct {
+		return this.tone("secondary", 40, 80);
+	}
+
+	get onSecondary(): Hct {
+		return this.tone("secondary", 100, 20);
+	}
+
+	get secondaryContainer(): Hct {
+		return this.tone("secondary", 90, 30);
+	}
+
+	get onSecondaryContainer(): Hct {
+		return this.tone("secondary", 10, 90);
+	}
+
+	get tertiary(): Hct {
+		return this.tone("tertiary", 40, 80);
+	}
+
+	get onTertiary(): Hct {
+		return this.tone("tertiary", 100, 20);
+	}
+
+	get tertiaryContainer(): Hct {
+		return this.tone("tertiary", 90, 30);
+	}
+
+	get onTertiaryContainer(): Hct {
+		return this.tone("tertiary", 10, 90);
+	}
+
+	get error(): Hct {
+		return this.tone("error", 40, 80);
+	}
+
+	get onError(): Hct {
+		return this.tone("error", 100, 20);
+	}
+
+	get errorContainer(): Hct {
+		return this.tone("error", 90, 30);
+	}
+
+	get onErrorContainer(): Hct {
+		return this.tone("error", 10, 90);
+	}
+
+	get background(): Hct {
+		return this.tone("neutral", 99, 10);
+	}
+
+	get onBackground(): Hct {
+		return this.tone("neutral", 10, 90);
+	}
+
+	get surface(): Hct {
+		return this.tone("neutral", 98, 6);
+	}
+
+	get onSurface(): Hct {
+		return this.tone("neutral", 10, 90);
+	}
+
+	get surfaceVariant(): Hct {
+		return this.tone("neutralVariant", 90, 30);
+	}
+
+	get onSurfaceVariant(): Hct {
+		return this.tone("neutralVariant", 30, 80);
+	}
+
+	get outline(): Hct {
+		return this.tone("neutralVariant", 50, 60);
+	}
+
+	get outlineVariant(): Hct {
+		return this.tone("neutralVariant", 80, 30);
+	}
+
+	get shadow(): Hct {
+		return this.tone("neutral", 0, 0);
+	}
+
+	get scrim(): Hct {
+		return this.tone("neutral", 0, 0);
+	}
+
+	get inverseSurface(): Hct {
+		return this.tone("neutral", 20, 90);
+	}
+
+	get inverseOnSurface(): Hct {
+		return this.tone("neutral", 95, 20);
+	}
+
+	get surfaceTint(): Hct {
+		return this.tone("primary", 40, 80);
+	}
+
+	get surfaceDim(): Hct {
+		return this.tone("neutral", 87, 6);
+	}
+
+	get surfaceBright(): Hct {
+		return this.tone("neutral", 98, 24);
+	}
+
+	get surfaceContainerLowest(): Hct {
+		return this.tone("neutral", 100, 4);
+	}
+
+	get surfaceContainerLow(): Hct {
+		return this.tone("neutral", 96, 10);
+	}
+
+	get surfaceContainer(): Hct {
+		return this.tone("neutral", 94, 12);
+	}
+
+	get surfaceContainerHigh(): Hct {
+		return this.tone("neutral", 92, 17);
+	}
+
+	get surfaceContainerHighest(): Hct {
+		return this.tone("neutral", 90, 22);
+	}
+
+	protected tone(
+		palette: ThemePaletteName,
+		lightTone: number,
+		darkTone: number,
+	): Hct {
+		return this.palettes[palette].getTone(
+			this.mode === "light" ? lightTone : darkTone,
+		);
+	}
+}
