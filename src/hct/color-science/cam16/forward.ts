@@ -1,3 +1,11 @@
+/**
+ * Forward CAM16 appearance transform.
+ *
+ * Converts linear-light sRGB into CAM16 hue and chroma using the fixed
+ * viewing conditions shared by the HCT implementation.
+ *
+ * @module color-science/cam16/forward
+ */
 import { DEG_TO_RAD, SRGB_TO_CONE_MATRIX } from "../matrix";
 import { linearizeSrgbByte } from "../srgb";
 import { CAM16_VIEWING_CONDITIONS } from "../viewing-conditions";

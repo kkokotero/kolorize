@@ -1,3 +1,8 @@
+/**
+ * Primitive geometry and hue-factor types used by the HCT solver.
+ *
+ * @module internal/core/hct/types
+ */
 /** Three linear-light RGB channels. */
 export type Triple = [number, number, number];
 

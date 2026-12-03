@@ -56,7 +56,8 @@ export function createTheme(
 				: new TonalPalette(25, 84),
 	} satisfies Record<ThemePaletteName, TonalPalette>;
 	const palettes = Object.assign(
-		Object.create(null) as typeof defaultPalettes & Record<string, TonalPalette>,
+		Object.create(null) as typeof defaultPalettes &
+			Record<string, TonalPalette>,
 		defaultPalettes,
 	);
 	for (const [name, paletteSeed] of Object.entries(
@@ -83,6 +84,12 @@ export function createTheme(
 	};
 }
 
+/**
+ * Creates a tonal palette from the hue and chroma of a seed color.
+ *
+ * @param seed - HCT color or hexadecimal seed.
+ * @returns A new tonal palette.
+ */
 function createPaletteFromSeed(seed: ThemeColorInput): TonalPalette {
 	const color = asHct(seed);
 	return new TonalPalette(color.hue, color.chroma);

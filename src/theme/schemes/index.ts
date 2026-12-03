@@ -1,3 +1,8 @@
+/**
+ * Barrel for the built-in light, dark, and variant color schemes.
+ *
+ * @module theme/schemes
+ */
 export { DarkScheme } from "./dark";
 export { LightScheme } from "./light";
 export { SchemeCmf } from "./cmf";

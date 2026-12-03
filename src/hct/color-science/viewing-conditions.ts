@@ -1,3 +1,12 @@
+/**
+ * Fixed CAM16 viewing conditions and derived constants.
+ *
+ * A single average-surround environment is used so that HCT coordinates are
+ * reproducible across devices and across conversions.
+ *
+ * @module color-science/viewing-conditions
+ */
+
 import {
 	M16_INVERSE_MATRIX,
 	M16_MATRIX,

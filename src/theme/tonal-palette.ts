@@ -15,10 +15,26 @@ import type { ThemeColorInput } from "./types";
  * same immutable HCT value.
  */
 export class TonalPalette {
+	/**
+	 * Hue angle in `[0, 360)` shared by every tone in the palette.
+	 */
 	readonly hue: number;
+	/**
+	 * Non-negative CAM16 chroma shared by every tone in the palette.
+	 */
 	readonly chroma: number;
+	/**
+	 * Memoized colors keyed by tone.
+	 */
 	private readonly colors = new Map<number, Hct>();
 
+	/**
+	 * Creates a palette with a fixed hue and chroma.
+	 *
+	 * @param hue - Hue angle in degrees; wrapped into `[0, 360)`.
+	 * @param chroma - CAM16 chroma; clamped at zero.
+	 * @throws {RangeError} When hue or chroma is not finite.
+	 */
 	constructor(hue: number, chroma: number) {
 		if (!Number.isFinite(hue) || !Number.isFinite(chroma)) {
 			throw new RangeError("Palette hue and chroma must be finite numbers.");

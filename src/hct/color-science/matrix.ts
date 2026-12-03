@@ -1,3 +1,12 @@
+/**
+ * Color-space transformation matrices and 3-by-3 matrix arithmetic.
+ *
+ * The constants cover the sRGB/XYZ conversion and the CAM16 cone-response
+ * transform used by both the forward and inverse appearance models.
+ *
+ * @module color-science/matrix
+ */
+
 import type { Matrix3x3, RGBTuple } from "./types";
 
 /** Conversion factor from degrees to radians. */

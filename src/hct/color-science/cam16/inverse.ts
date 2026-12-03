@@ -1,3 +1,11 @@
+/**
+ * Inverse CAM16 appearance transform.
+ *
+ * Converts CAM16 lightness, chroma, and hue back into linear-light sRGB,
+ * with reusable hue factors for iterative gamut searches.
+ *
+ * @module color-science/cam16/inverse
+ */
 import { DEG_TO_RAD } from "../matrix";
 import { CAM16_VIEWING_CONDITIONS } from "../viewing-conditions";
 
