@@ -81,6 +81,54 @@ describe("theme generation", () => {
 		expect(theme.palettes.primary.hue).toBe(Hct.hex("#6750a4").hue);
 	});
 
+	it("adds named palettes shared by both schemes", () => {
+		class BrandScheme extends Scheme {
+			override get primary() {
+				return this.tone("brand", 35, 85);
+			}
+		}
+
+		const theme = createTheme("#6750a4", {
+			scheme: BrandScheme,
+			additionalPaletteSeeds: {
+				brand: "#00a884",
+				campaign: "#b3261e",
+			},
+		});
+		const brandPalette = theme.palettes["brand"];
+		const campaignPalette = theme.palettes["campaign"];
+		if (brandPalette === undefined || campaignPalette === undefined) {
+			throw new Error("Expected custom palettes to be available.");
+		}
+
+		expect(theme.schemes.light.palettes["brand"]).toBe(brandPalette);
+		expect(theme.schemes.dark.palettes["brand"]).toBe(brandPalette);
+		expect(theme.schemes.light.primary).toBe(brandPalette.getTone(35));
+		expect(theme.schemes.dark.primary).toBe(brandPalette.getTone(85));
+		expect(campaignPalette.getTone(40).hex.hex).not.toBe(
+			brandPalette.getTone(40).hex.hex,
+		);
+	});
+
+	it("rejects additional palette names that conflict with built-in palettes", () => {
+		expect(() =>
+			createTheme("#6750a4", {
+				additionalPaletteSeeds: { primary: "#00a884" },
+			}),
+		).toThrow(TypeError);
+	});
+
+	it("reports missing custom palette names from scheme getters", () => {
+		class InvalidScheme extends Scheme {
+			override get primary() {
+				return this.tone("missing", 40, 80);
+			}
+		}
+		const theme = createTheme("#6750a4", { scheme: InvalidScheme });
+
+		expect(() => theme.schemes.light.primary).toThrow(RangeError);
+	});
+
 	it("accepts an HCT instance as the primary seed", () => {
 		const seed = Hct.hex("#6750a4");
 

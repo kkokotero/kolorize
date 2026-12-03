@@ -23,8 +23,10 @@ export type ThemePaletteSeeds = Partial<
 /** Appearance mode assigned to a scheme instance. */
 export type ThemeMode = "light" | "dark";
 
-/** Shared palettes made available to a scheme and its overrides. */
-export type ThemePalettes = Readonly<Record<ThemePaletteName, TonalPalette>>;
+/** Named palettes made available to both schemes and custom role getters. */
+export type ThemePalettes = Readonly<
+	Record<ThemePaletteName, TonalPalette> & Record<string, TonalPalette>
+>;
 
 /** Constructor accepted to customize both generated appearance schemes. */
 export type ThemeSchemeConstructor = new (
@@ -37,6 +39,8 @@ export type ThemeSchemeConstructor = new (
 export interface ThemeOptions {
 	/** Replace the default seeds for selected non-primary palettes. */
 	paletteSeeds?: ThemePaletteSeeds;
+	/** Add named palettes alongside the standard palettes. */
+	additionalPaletteSeeds?: Readonly<Record<string, ThemeColorInput>>;
 	/** Scheme class used for both modes; override only the role getters needed. */
 	scheme?: ThemeSchemeConstructor;
 }
@@ -83,9 +87,9 @@ export interface ThemeColorScheme {
 	readonly surfaceContainerHighest: Hct;
 }
 
-/** Generated palettes and light/dark semantic schemes. */
+/** Generated standard and additional palettes with light/dark schemes. */
 export interface Theme {
-	readonly palettes: Readonly<Record<ThemePaletteName, TonalPalette>>;
+	readonly palettes: ThemePalettes;
 	readonly schemes: Readonly<{
 		light: Scheme;
 		dark: Scheme;

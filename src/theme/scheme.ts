@@ -13,7 +13,6 @@ import type {
 	ThemeColorInput,
 	ThemeColorScheme,
 	ThemeMode,
-	ThemePaletteName,
 	ThemePalettes,
 } from "./types";
 
@@ -178,12 +177,15 @@ export class Scheme implements ThemeColorScheme {
 	}
 
 	protected tone(
-		palette: ThemePaletteName,
+		palette: string,
 		lightTone: number,
 		darkTone: number,
 	): Hct {
-		return this.palettes[palette].getTone(
-			this.mode === "light" ? lightTone : darkTone,
-		);
+		const tonalPalette = this.palettes[palette];
+		if (tonalPalette === undefined) {
+			throw new RangeError(`Unknown theme palette "${palette}".`);
+		}
+
+		return tonalPalette.getTone(this.mode === "light" ? lightTone : darkTone);
 	}
 }

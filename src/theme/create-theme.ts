@@ -11,18 +11,18 @@ import type {
 	Theme,
 	ThemeColorInput,
 	ThemeOptions,
-	ThemePalettes,
+	ThemePaletteName,
 } from "./types";
 
 /**
  * Generates Material-inspired tonal palettes and light/dark color schemes.
  *
  * Palettes are derived from the primary seed and rendered lazily as roles
- * request tones. Supply `paletteSeeds` to override selected palettes.
+ * request tones. Use `paletteSeeds` to replace standard palettes and
+ * `additionalPaletteSeeds` to add named palettes.
  *
  * @param seed - Primary HCT color or hexadecimal color.
- * @param options - Optional seeds for secondary, tertiary, neutral,
- * neutralVariant, and error palettes.
+ * @param options - Optional standard and additional palette seeds.
  * @returns Palettes and semantic color schemes.
  */
 export function createTheme(
@@ -32,7 +32,7 @@ export function createTheme(
 	const primary = asHct(seed);
 	const chroma = primary.chroma;
 	const overrides = options.paletteSeeds ?? {};
-	const palettes: ThemePalettes = {
+	const defaultPalettes = {
 		primary: new TonalPalette(primary.hue, chroma),
 		secondary:
 			overrides.secondary !== undefined
@@ -54,7 +54,19 @@ export function createTheme(
 			overrides.error !== undefined
 				? createPaletteFromSeed(overrides.error)
 				: new TonalPalette(25, 84),
-	};
+	} satisfies Record<ThemePaletteName, TonalPalette>;
+	const palettes = Object.assign(
+		Object.create(null) as typeof defaultPalettes & Record<string, TonalPalette>,
+		defaultPalettes,
+	);
+	for (const [name, paletteSeed] of Object.entries(
+		options.additionalPaletteSeeds ?? {},
+	)) {
+		if (Object.hasOwn(palettes, name)) {
+			throw new TypeError(`Additional palette name "${name}" is reserved.`);
+		}
+		palettes[name] = createPaletteFromSeed(paletteSeed);
+	}
 	const light =
 		options.scheme === undefined
 			? new LightScheme(primary, palettes)

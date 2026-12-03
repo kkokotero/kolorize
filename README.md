@@ -183,8 +183,8 @@ const theme = createTheme("#6750a4", {
 	paletteSeeds: { secondary: "#00a884" },
 });
 
-console.log(theme.light.primary.hex.hex);
-console.log(theme.dark.surface.hex.hex);
+console.log(theme.schemes.light.primary.hex.hex);
+console.log(theme.schemes.dark.surface.hex.hex);
 ```
 
 Only requested palette tones are rendered, and repeat requests reuse the same
@@ -207,6 +207,30 @@ const brandTheme = createTheme("#6750a4", { scheme: BrandScheme });
 ```
 
 `LightScheme` and `DarkScheme` are also exported as the built-in defaults.
+
+Add arbitrary named color palettes alongside the standard roles. Both light
+and dark schemes share these palettes, and custom schemes can use them to
+derive their role colors:
+
+```ts
+class ExtendedScheme extends Scheme {
+  override get primary() {
+    return this.tone("brand", 35, 85);
+  }
+}
+
+const extendedTheme = createTheme("#6750a4", {
+  scheme: ExtendedScheme,
+  additionalPaletteSeeds: {
+    brand: "#00a884",
+    campaign: "#b3261e",
+  },
+});
+
+console.log(
+  extendedTheme.schemes.light.palettes["campaign"].getTone(40).hex.hex,
+);
+```
 
 ## Performance notes
 
