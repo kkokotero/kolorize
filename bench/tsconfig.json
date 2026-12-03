@@ -1,6 +1,6 @@
 {
 	"compilerOptions": {
-		"target": "ES2022",
+		"target": "ESNext",
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
 		"strict": true,
@@ -8,5 +8,5 @@
 		"noEmit": true,
 		"types": ["node"]
 	},
-	"include": ["src/**/*.ts", "vite.config.ts", "theme.vite.config.ts"]
+	"include": ["src/**/*.ts", "vite.config.ts"]
 }

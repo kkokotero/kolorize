@@ -1,4 +1,3 @@
-import type { BenchmarkCase } from "./benchmark";
 import {
 	colorJsContrastRatio,
 	kolorizeArgbFromHct,
@@ -8,6 +7,16 @@ import {
 	materialContrastRatio,
 	materialHctFromHex,
 } from "./operations";
+
+export interface BenchmarkCase {
+	name: string;
+	run: () => unknown;
+}
+
+export interface BenchmarkComparison {
+	name: string;
+	cases: BenchmarkCase[];
+}
 
 type ColorPair = readonly [foreground: string, background: string];
 type HctCoordinates = readonly [hue: number, chroma: number, tone: number];
@@ -44,39 +53,45 @@ function cycle<T>(items: NonEmptyArray<T>): () => T {
 	};
 }
 
-export function createBenchmarkCases(): BenchmarkCase[] {
+export function createBenchmarkComparisons(): BenchmarkComparison[] {
 	const nextHex = cycle<ColorPair>(colors);
 	const nextHct = cycle<HctCoordinates>(hctCases);
 	const nextPair = cycle<ColorPair>(colors);
 
 	return [
 		{
-			name: "HCT · HEX → HCT · Kolorize",
-			run: () => kolorizeHctFromHex(nextHex()[0]),
+			name: "HEX to HCT conversion",
+			cases: [
+				{ name: "Kolorize", run: () => kolorizeHctFromHex(nextHex()[0]) },
+				{
+					name: "Material Color Utilities",
+					run: () => materialHctFromHex(nextHex()[0]),
+				},
+			],
 		},
 		{
-			name: "HCT · HEX → HCT · Material",
-			run: () => materialHctFromHex(nextHex()[0]),
+			name: "HCT to ARGB conversion",
+			cases: [
+				{ name: "Kolorize", run: () => kolorizeArgbFromHct(...nextHct()) },
+				{
+					name: "Material Color Utilities",
+					run: () => materialArgbFromHct(...nextHct()),
+				},
+			],
 		},
 		{
-			name: "HCT · HCT → ARGB · Kolorize",
-			run: () => kolorizeArgbFromHct(...nextHct()),
-		},
-		{
-			name: "HCT · HCT → ARGB · Material",
-			run: () => materialArgbFromHct(...nextHct()),
-		},
-		{
-			name: "WCAG 2.1 · contraste · Kolorize",
-			run: () => kolorizeContrastRatio(...nextPair()),
-		},
-		{
-			name: "WCAG 2.1 · contraste · Material",
-			run: () => materialContrastRatio(...nextPair()),
-		},
-		{
-			name: "WCAG 2.1 · contraste · Color.js",
-			run: () => colorJsContrastRatio(...nextPair()),
+			name: "WCAG 2.1 contrast ratio",
+			cases: [
+				{ name: "Kolorize", run: () => kolorizeContrastRatio(...nextPair()) },
+				{
+					name: "Material Color Utilities",
+					run: () => materialContrastRatio(...nextPair()),
+				},
+				{
+					name: "Color.js",
+					run: () => colorJsContrastRatio(...nextPair()),
+				},
+			],
 		},
 	];
 }

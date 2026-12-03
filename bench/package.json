@@ -3,18 +3,15 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "npm run build --prefix .. && vite build",
-		"bench": "npm run build && node dist/bench.js",
-		"build:themes": "npm run build --prefix .. && vite build --config theme.vite.config.ts",
-		"bench:themes": "npm run build:themes && node theme-dist/theme-bench.js",
-		"typecheck": "npm run build --prefix .. && tsc --noEmit",
-		"test": "npm run build --prefix .. && vitest run"
+		"bench": "vitest bench --reporter=verbose",
+		"bench:themes": "vitest bench src/themes.bench.ts --reporter=verbose",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
 	},
 	"devDependencies": {
 		"@material/material-color-utilities": "0.4.0",
 		"@types/node": "^22.15.0",
 		"colorjs.io": "0.7.1",
-		"tinybench": "6.2.5",
 		"typescript": "7.0.2",
 		"vite": "8.4.1",
 		"vitest": "5.1.2"

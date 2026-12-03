@@ -1,12 +1,12 @@
 # Benchmarks
 
-Proyecto aislado para comparar las operaciones comunes de Kolorize con otras
-bibliotecas de color. No forma parte de las dependencias de runtime de la
-biblioteca ni de sus pruebas. Requiere Node.js 22.12 o posterior.
+An isolated project for comparing common color operations in Kolorize with
+other color libraries. It is not part of the library's runtime dependencies or
+test suite. Requires Node.js 22.12 or later.
 
-## Ejecutar
+## Run
 
-Desde este directorio:
+From this directory:
 
 ```sh
 npm install
@@ -16,37 +16,38 @@ npm run bench
 npm run bench:themes
 ```
 
-El benchmark compila primero Kolorize y luego empaqueta el runner y todas las
-bibliotecas comparadas con Vite antes de ejecutarlos con Tinybench. Así todos
-los comparadores se miden en el mismo runtime y bundle local. El tiempo se
-puede ajustar con `BENCH_TIME_MS` y `BENCH_WARMUP_MS`, en milisegundos:
+Vitest runs the benchmarks directly from TypeScript through Vite. The library
+is loaded from `../src`; no library build or benchmark bundle is needed.
+Vitest uses Tinybench as its benchmark provider and prints comparison tables
+for each operation. Use `BENCH_TIME_MS` and `BENCH_WARMUP_MS` to adjust the
+measurement and warmup durations in milliseconds:
 
 ```sh
 BENCH_TIME_MS=3000 BENCH_WARMUP_MS=500 npm run bench
 ```
 
-`npm run bench:themes` mide la creación de temas completos en Kolorize y
-Material Color Utilities. Cada iteración crea las variantes clara y oscura con
-el mismo seed y resuelve los 29 roles comunes para medir también el coste de
-materializar sus colores. Usa la variante Tonal Spot en Kolorize; MCU genera su
-tema estándar con `themeFromSourceColor`.
+`npm run bench:themes` compares complete theme generation in Kolorize and
+Material Color Utilities. Each iteration creates light and dark schemes from
+the same seed and resolves the 29 common roles to include color materialization
+cost. Kolorize uses Tonal Spot; Material Color Utilities uses its standard
+`themeFromSourceColor` theme.
 
-## Casos medidos
+## Benchmarked operations
 
-| Operación          | Kolorize                 | Comparadores                        |
-| ------------------ | ------------------------ | ----------------------------------- |
-| HEX a HCT          | `Hct.hex`                | Material Color Utilities            |
-| HCT a ARGB         | `Hct.from(...).toArgb()` | Material Color Utilities            |
-| Contraste WCAG 2.1 | `getContrastRatio`       | Material Color Utilities y Color.js |
-| Tema completo      | `createTheme`            | Material Color Utilities           |
+| Operation           | Kolorize                | Comparators              |
+| ------------------- | ----------------------- | ------------------------ |
+| HEX to HCT          | `Hct.hex`               | Material Color Utilities |
+| HCT to ARGB         | `Hct.from(...).toArgb()`| Material Color Utilities |
+| WCAG 2.1 contrast   | `getContrastRatio`      | Material Color Utilities and Color.js |
+| Complete theme      | `createTheme`           | Material Color Utilities |
 
-Cada ejecución recorre una selección fija de colores para evitar medir siempre
-el mismo valor. Los casos de contraste usan HEX en las APIs de las tres
-bibliotecas, incluyendo el coste de conversión que exige cada API. Para
-Material Color Utilities se convierte cada color a su tono HCT antes de llamar
-a `Contrast.ratioOfTones`, porque no expone un cálculo de ratio directo desde
-colores. No se comparan `correctColor` ni las sugerencias: las bibliotecas
-elegidas no ofrecen operaciones equivalentes con la misma semántica.
+Each benchmark cycles through a fixed set of colors instead of measuring the
+same value repeatedly. Contrast cases use HEX inputs for all three libraries,
+including any conversion required by their APIs. Material Color Utilities
+converts each color to its HCT tone before calling `Contrast.ratioOfTones`
+because it does not expose a direct contrast-ratio calculation from colors.
+`correctColor` and color suggestions are not compared because the selected
+libraries do not provide equivalent operations with the same semantics.
 
-Los resultados son mediciones locales, sensibles a la versión de Node.js, al
-hardware y a la carga del equipo. No son garantías de rendimiento.
+Results are local measurements and vary with the Node.js version, hardware,
+and system load. They are not performance guarantees.

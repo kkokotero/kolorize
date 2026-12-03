@@ -3,9 +3,9 @@ import {
 	themeFromSourceColor,
 } from "@material/material-color-utilities";
 
-import { createTheme, SchemeTonalSpot } from "../../dist/theme/index.js";
-import type { ThemeColorScheme } from "../../dist/theme/index.js";
-import type { BenchmarkCase } from "./benchmark";
+import { createTheme, SchemeTonalSpot } from "../../src/theme/index.js";
+import type { ThemeColorScheme } from "../../src/theme/index.js";
+import type { BenchmarkCase } from "./cases";
 
 const roleNames = [
 	"primary",
@@ -87,11 +87,11 @@ export function createThemeBenchmarkCases(): BenchmarkCase[] {
 
 	return [
 		{
-			name: "Tema completo · Kolorize",
+			name: "Kolorize",
 			run: () => createKolorizeTheme(nextKolorizeSeed()),
 		},
 		{
-			name: "Tema completo · Material Color Utilities",
+			name: "Material Color Utilities",
 			run: () => createMaterialTheme(nextMaterialSeed()),
 		},
 	];

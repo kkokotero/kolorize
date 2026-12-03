@@ -4,8 +4,8 @@ import {
 	argbFromHex,
 } from "@material/material-color-utilities";
 import Color from "colorjs.io";
-import { getContrastRatio } from "../../dist/contrast/index.js";
-import { Hct } from "../../dist/hct/index.js";
+import { getContrastRatio } from "../../src/contrast/index.js";
+import { Hct } from "../../src/hct/index.js";
 
 export const kolorizeHctFromHex = (hex: string) => Hct.hex(hex);
 
