@@ -13,6 +13,7 @@ npm install
 npm run test
 npm run typecheck
 npm run bench
+npm run bench:themes
 ```
 
 El benchmark compila primero Kolorize y luego empaqueta el runner y todas las
@@ -24,13 +25,20 @@ puede ajustar con `BENCH_TIME_MS` y `BENCH_WARMUP_MS`, en milisegundos:
 BENCH_TIME_MS=3000 BENCH_WARMUP_MS=500 npm run bench
 ```
 
+`npm run bench:themes` mide la creación de temas completos en Kolorize y
+Material Color Utilities. Cada iteración crea las variantes clara y oscura con
+el mismo seed y resuelve los 29 roles comunes para medir también el coste de
+materializar sus colores. Usa la variante Tonal Spot en Kolorize; MCU genera su
+tema estándar con `themeFromSourceColor`.
+
 ## Casos medidos
 
-| Operación | Kolorize | Comparadores |
-| --- | --- | --- |
-| HEX a HCT | `Hct.hex` | Material Color Utilities |
-| HCT a ARGB | `Hct.from(...).toArgb()` | Material Color Utilities |
-| Contraste WCAG 2.1 | `getContrastRatio` | Material Color Utilities y Color.js |
+| Operación          | Kolorize                 | Comparadores                        |
+| ------------------ | ------------------------ | ----------------------------------- |
+| HEX a HCT          | `Hct.hex`                | Material Color Utilities            |
+| HCT a ARGB         | `Hct.from(...).toArgb()` | Material Color Utilities            |
+| Contraste WCAG 2.1 | `getContrastRatio`       | Material Color Utilities y Color.js |
+| Tema completo      | `createTheme`            | Material Color Utilities           |
 
 Cada ejecución recorre una selección fija de colores para evitar medir siempre
 el mismo valor. Los casos de contraste usan HEX en las APIs de las tres

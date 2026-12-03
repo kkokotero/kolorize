@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import {
 	colorJsContrastRatio,
 	kolorizeArgbFromHct,
@@ -38,8 +39,11 @@ describe("WCAG 2.1 contrast operations", () => {
 		["Color.js", colorJsContrastRatio],
 	] as const;
 
-	it.each(implementations)("%s returns the expected endpoint ratios", (_, ratio) => {
-		expect(ratio("#000000", "#ffffff")).toBeCloseTo(21, 10);
-		expect(ratio("#777777", "#777777")).toBeCloseTo(1, 10);
-	});
+	it.each(implementations)(
+		"%s returns the expected endpoint ratios",
+		(_, ratio) => {
+			expect(ratio("#000000", "#ffffff")).toBeCloseTo(21, 10);
+			expect(ratio("#777777", "#777777")).toBeCloseTo(1, 10);
+		},
+	);
 });

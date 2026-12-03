@@ -1,3 +1,4 @@
+import type { BenchmarkCase } from "./benchmark";
 import {
 	colorJsContrastRatio,
 	kolorizeArgbFromHct,
@@ -41,11 +42,6 @@ function cycle<T>(items: NonEmptyArray<T>): () => T {
 		index = (index + 1) % items.length;
 		return item;
 	};
-}
-
-export interface BenchmarkCase {
-	name: string;
-	run: () => unknown;
 }
 
 export function createBenchmarkCases(): BenchmarkCase[] {

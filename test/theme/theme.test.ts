@@ -300,9 +300,7 @@ describe("theme generation", () => {
 	it("customizes selected roles by overriding Scheme getters", () => {
 		class BrandScheme extends Scheme {
 			override get primary() {
-				return this.palettes.primary.getTone(
-					this.mode === "light" ? 35 : 85,
-				);
+				return this.palettes.primary.getTone(this.mode === "light" ? 35 : 85);
 			}
 		}
 
@@ -313,6 +311,19 @@ describe("theme generation", () => {
 		expect(theme.schemes.light.primary.tone).toBe(35);
 		expect(theme.schemes.dark.primary.tone).toBe(85);
 		expect(theme.schemes.light.secondary.tone).toBe(40);
+	});
+
+	it("reuses inherited variant helpers in custom schemes", () => {
+		class BrandScheme extends Scheme {
+			override get primary() {
+				return this.variantTone("primary", this.isDark ? 85 : 35);
+			}
+		}
+
+		const theme = createTheme("#6750a4", { scheme: BrandScheme });
+
+		expect(theme.schemes.light.primary.tone).toBeCloseTo(35, 0);
+		expect(theme.schemes.dark.primary.tone).toBeCloseTo(85, 0);
 	});
 });
 
@@ -352,9 +363,7 @@ describe("built-in color variants", () => {
 			paletteSeeds: { secondary: "#b3261e" },
 		});
 		expect(cmf.schemes.light.palettes.tertiary.hue).toBe(secondSource.hue);
-		expect(cmf.schemes.dark.palettes.tertiary.chroma).toBe(
-			secondSource.chroma,
-		);
+		expect(cmf.schemes.dark.palettes.tertiary.chroma).toBe(secondSource.chroma);
 		expect(cmf.schemes.light.palettes.secondary.hue).toBe(
 			Hct.hex("#b3261e").hue,
 		);

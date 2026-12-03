@@ -1,84 +1,48 @@
 import { Hct } from "../../hct";
 import { Scheme } from "../scheme";
-import { TonalPalette } from "../tonal-palette";
 
 export class SchemeContent extends Scheme {
 	private hueColors: Hct[] | undefined;
 	private temperatureMap: Map<Hct, number> | undefined;
 	private sortedColors: Hct[] | undefined;
-	private readonly scaledPalettes = new Map<string, TonalPalette>();
-	private readonly renderedColors = new Map<string, Hct>();
 
-	protected override getPrimaryPaletteDefinition(): readonly [hue: number, chroma: number] {
+	protected override getPrimaryPaletteDefinition(): readonly [
+		hue: number,
+		chroma: number,
+	] {
 		return [this.seed.hue, this.seed.chroma];
 	}
 
-	protected override getSecondaryPaletteDefinition(): readonly [hue: number, chroma: number] {
+	protected override getSecondaryPaletteDefinition(): readonly [
+		hue: number,
+		chroma: number,
+	] {
 		return [
 			this.seed.hue,
 			Math.max(this.seed.chroma - 32, this.seed.chroma * 0.5),
 		];
 	}
 
-	protected override getTertiaryPaletteDefinition(): readonly [hue: number, chroma: number] {
+	protected override getTertiaryPaletteDefinition(): readonly [
+		hue: number,
+		chroma: number,
+	] {
 		const tertiary = this.fixIfDisliked(this.analogous(3, 6)[2] ?? this.seed);
 		return [tertiary.hue, tertiary.chroma];
 	}
 
-	protected override getNeutralPaletteDefinition(): readonly [hue: number, chroma: number] {
+	protected override getNeutralPaletteDefinition(): readonly [
+		hue: number,
+		chroma: number,
+	] {
 		return [this.seed.hue, this.seed.chroma / 8];
 	}
 
-	protected override getNeutralVariantPaletteDefinition(): readonly [hue: number, chroma: number] {
+	protected override getNeutralVariantPaletteDefinition(): readonly [
+		hue: number,
+		chroma: number,
+	] {
 		return [this.seed.hue, this.seed.chroma / 8 + 4];
-	}
-
-	private get isDark(): boolean {
-		return this.mode === "dark";
-	}
-
-	private get highestSurfaceTone(): number {
-		return this.isDark ? 24 : 87;
-	}
-
-	private get surfaceContrastChromaMultiplier(): number {
-		return 0;
-	}
-
-	private get tertiarySource(): Hct {
-		return this.sourceColors[1] ?? this.seed;
-	}
-
-	private palette(name: string, chromaMultiplier = 1): TonalPalette {
-		const palette = this.palettes[name];
-		if (palette === undefined) {
-			throw new RangeError(`Unknown theme palette "${name}".`);
-		}
-		if (chromaMultiplier === 1) return palette;
-		const key = `${name}:${chromaMultiplier}`;
-		const cached = this.scaledPalettes.get(key);
-		if (cached !== undefined) return cached;
-		const scaled = new TonalPalette(
-			palette.hue,
-			palette.chroma * chromaMultiplier,
-		);
-		this.scaledPalettes.set(key, scaled);
-		return scaled;
-	}
-
-	private variantTone(
-		name: string,
-		tone: number,
-		chromaMultiplier = 1,
-	): Hct {
-		const normalizedTone = this.clamp(tone, 0, 100);
-		const key = `${name}:${chromaMultiplier}:${normalizedTone}`;
-		const cached = this.renderedColors.get(key);
-		if (cached !== undefined) return cached;
-		const color = this.palette(name, chromaMultiplier).getTone(normalizedTone);
-		const rendered = Hct.hex(color.hex.hex);
-		this.renderedColors.set(key, rendered);
-		return rendered;
 	}
 
 	private primaryContainerTone(): number {
@@ -153,74 +117,6 @@ export class SchemeContent extends Scheme {
 
 	private inverseSurfaceTone(): number {
 		return this.isDark ? 98 : 4;
-	}
-
-	private highestSurfaceContrastTone(
-		paletteName: string,
-		baseTone: number,
-		ratio: number,
-		chromaMultiplier = this.surfaceContrastChromaMultiplier,
-	): Hct {
-		const tone = this.contrastTone(this.highestSurfaceTone, baseTone, ratio);
-		return this.variantTone(paletteName, tone, chromaMultiplier);
-	}
-
-	private contrastRole(
-		paletteName: string,
-		baseTone: number,
-		background: number,
-		ratio: number,
-		chromaMultiplier = 1,
-	): Hct {
-		return this.variantTone(
-			paletteName,
-			this.contrastTone(background, baseTone, ratio),
-			chromaMultiplier,
-		);
-	}
-
-	private onRole(
-		paletteName: string,
-		backgroundRoleTone: number,
-		ratio: number,
-		chromaMultiplier = 1,
-	): Hct {
-		return this.contrastRole(
-			paletteName,
-			backgroundRoleTone,
-			backgroundRoleTone,
-			ratio,
-			chromaMultiplier,
-		);
-	}
-
-	private toneDeltaPair(
-		tone: number,
-		referenceTone: number,
-	): number {
-		const absoluteDelta = this.isDark ? -5 : 5;
-		const relativeDelta = -absoluteDelta;
-		return relativeDelta > 0
-			? this.clamp(tone, referenceTone + relativeDelta, 100)
-			: this.clamp(tone, 0, referenceTone + relativeDelta);
-	}
-
-	private tMaxC(
-		name: string,
-		lowerBound = 0,
-		upperBound = 100,
-		chromaMultiplier = 1,
-	): number {
-		const palette = this.palette(name, chromaMultiplier);
-		return this.clamp(
-			this.findBestToneForChroma(palette, 100, true),
-			lowerBound,
-			upperBound,
-		);
-	}
-
-	private tMinC(name: string, lowerBound = 0, upperBound = 100): number {
-		return this.clamp(this.findBestToneForChroma(this.palette(name), 0, false), lowerBound, upperBound);
 	}
 
 	override get primary(): Hct {
@@ -357,12 +253,7 @@ export class SchemeContent extends Scheme {
 	}
 
 	override get inverseOnSurface(): Hct {
-		return this.onRole(
-			"neutral",
-			this.inverseSurfaceTone(),
-			7,
-			1,
-		);
+		return this.onRole("neutral", this.inverseSurfaceTone(), 7, 1);
 	}
 
 	override get surfaceTint(): Hct {
@@ -370,19 +261,11 @@ export class SchemeContent extends Scheme {
 	}
 
 	override get surfaceDim(): Hct {
-		return this.variantTone(
-			"neutral",
-			this.isDark ? 4 : 87,
-			0,
-		);
+		return this.variantTone("neutral", this.isDark ? 4 : 87, 0);
 	}
 
 	override get surfaceBright(): Hct {
-		return this.variantTone(
-			"neutral",
-			this.isDark ? 24 : 98,
-			0,
-		);
+		return this.variantTone("neutral", this.isDark ? 24 : 98, 0);
 	}
 
 	override get surfaceContainerLowest(): Hct {
@@ -390,136 +273,20 @@ export class SchemeContent extends Scheme {
 	}
 
 	override get surfaceContainerLow(): Hct {
-		return this.variantTone(
-			"neutral",
-			this.isDark ? 10 : 96,
-			0,
-		);
+		return this.variantTone("neutral", this.isDark ? 10 : 96, 0);
 	}
 
 	override get surfaceContainer(): Hct {
-		return this.variantTone(
-			"neutral",
-			this.isDark ? 12 : 94,
-			0,
-		);
+		return this.variantTone("neutral", this.isDark ? 12 : 94, 0);
 	}
 
 	override get surfaceContainerHigh(): Hct {
-		return this.variantTone(
-			"neutral",
-			this.isDark ? 17 : 92,
-			0,
-		);
+		return this.variantTone("neutral", this.isDark ? 17 : 92, 0);
 	}
 
 	override get surfaceContainerHighest(): Hct {
-		return this.variantTone(
-			"neutral",
-			this.isDark ? 22 : 90,
-			0,
-		);
+		return this.variantTone("neutral", this.isDark ? 22 : 90, 0);
 	}
-	private findBestToneForChroma(
-		palette: TonalPalette,
-		startTone: number,
-		decreaseTone: boolean,
-	): number {
-		let tone = startTone;
-		let answer = tone;
-		let bestChroma = Hct.hex(palette.getTone(tone).hex.hex).chroma;
-		while (bestChroma < palette.chroma) {
-			if (tone < 0 || tone > 100) break;
-			tone += decreaseTone ? -1 : 1;
-			const candidate = palette.getTone(tone);
-			const candidateChroma = Hct.hex(candidate.hex.hex).chroma;
-			if (bestChroma < candidateChroma) {
-				bestChroma = candidateChroma;
-				answer = tone;
-			}
-		}
-		return answer;
-	}
-
-	private contrastTone(
-		background: number,
-		initialTone: number,
-		ratio: number,
-	): number {
-		if (this.contrastRatio(background, initialTone) >= ratio) return initialTone;
-		const lighter = this.lighterTone(background, ratio);
-		const darker = this.darkerTone(background, ratio);
-		const lighterRatio = this.contrastRatio(lighter, background);
-		const darkerRatio = this.contrastRatio(darker, background);
-		if (Math.round(background) < 60) {
-			const negligibleDifference =
-				Math.abs(lighterRatio - darkerRatio) < 0.1 &&
-				lighterRatio < ratio &&
-				darkerRatio < ratio;
-			return lighterRatio >= ratio ||
-				lighterRatio >= darkerRatio ||
-				negligibleDifference
-				? lighter
-				: darker;
-		}
-		return darkerRatio >= ratio || darkerRatio >= lighterRatio ? darker : lighter;
-	}
-
-	private contrastRatio(toneA: number, toneB: number): number {
-		const yA = this.yFromTone(this.clamp(toneA, 0, 100));
-		const yB = this.yFromTone(this.clamp(toneB, 0, 100));
-		return (Math.max(yA, yB) + 5) / (Math.min(yA, yB) + 5);
-	}
-
-	private lighterTone(background: number, ratio: number): number {
-		const backgroundY = this.yFromTone(background);
-		const lighterY = ratio * (backgroundY + 5) - 5;
-		const actualRatio = (lighterY + 5) / (backgroundY + 5);
-		const tone = this.toneFromY(lighterY) + 0.4;
-		return actualRatio < ratio && Math.abs(actualRatio - ratio) > 0.04
-			? 100
-			: tone < 0 || tone > 100
-				? 100
-				: tone;
-	}
-
-	private darkerTone(background: number, ratio: number): number {
-		const backgroundY = this.yFromTone(background);
-		const darkerY = (backgroundY + 5) / ratio - 5;
-		const actualRatio = (backgroundY + 5) / (darkerY + 5);
-		const tone = this.toneFromY(darkerY) - 0.4;
-		return actualRatio < ratio && Math.abs(actualRatio - ratio) > 0.04
-			? 0
-			: tone < 0 || tone > 100
-				? 0
-				: tone;
-	}
-
-	private yFromTone(tone: number): number {
-		return tone > 8
-			? ((tone + 16) / 116) ** 3 * 100
-			: (tone / (24389 / 27)) * 100;
-	}
-
-	private toneFromY(y: number): number {
-		const normalized = y / 100;
-		const e = 216 / 24389;
-		const kappa = 24389 / 27;
-		const f =
-			normalized > e
-				? Math.cbrt(normalized)
-				: (kappa * normalized + 16) / 116;
-		return 116 * f - 16;
-	}
-
-	private clamp(value: number, minimum: number, maximum: number): number {
-		return Math.min(maximum, Math.max(minimum, value));
-	}
-
-	private adjustBackgroundTone(tone: number): number {
-		return tone >= 57 ? this.clamp(tone, 65, 100) : this.clamp(tone, 0, 49);
-	}
-
 	private fixIfDisliked(color: Hct): Hct {
 		return Math.round(color.hue) >= 90 &&
 			Math.round(color.hue) <= 111 &&
@@ -610,7 +377,7 @@ export class SchemeContent extends Scheme {
 		const increaseHueCount = Math.floor((count - 1) / 2);
 		for (let index = 1; index <= increaseHueCount; index += 1) {
 			const offset =
-				((colors.length - index) % colors.length + colors.length) %
+				(((colors.length - index) % colors.length) + colors.length) %
 				colors.length;
 			const color = colors[offset];
 			if (color !== undefined) answers.unshift(color);
@@ -638,8 +405,6 @@ export class SchemeContent extends Scheme {
 		return color;
 	}
 
-
-
 	private rawTemperature(color: Hct): number {
 		const { r, g, b } = color.rgb;
 		const red = this.linearize(r);
@@ -657,7 +422,9 @@ export class SchemeContent extends Scheme {
 		const labB = 200 * (fy - fz);
 		const hue = this.normalizeHue((Math.atan2(labB, a) * 180) / Math.PI);
 		const chroma = Math.sqrt(a * a + labB * labB);
-		return -0.5 + 0.02 * chroma ** 1.07 * Math.cos(((hue - 50) * Math.PI) / 180);
+		return (
+			-0.5 + 0.02 * chroma ** 1.07 * Math.cos(((hue - 50) * Math.PI) / 180)
+		);
 	}
 
 	private linearize(channel: number): number {
