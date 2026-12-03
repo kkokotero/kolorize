@@ -30,12 +30,16 @@ export namespace CAM16_VIEWING_CONDITIONS {
 	/** Luminance of the adapting field, in CAM16 units. */
 	export const adaptingLuminance = (200 / Math.PI) * whitePointY;
 
-	/** Background and surround factors used in CAM16 appearance calculations. */
+	/** Background-induced hue compression factor. */
 	export const backgroundFactorZ = 1.48 + Math.sqrt(whitePointY);
+
+	/** Background normalization applied to the achromatic response. */
 	export const backgroundNbb = 0.725 / whitePointY ** 0.2;
 
-	/** Average surround coefficient and degree of chromatic adaptation. */
+	/** Average-surround coefficient. */
 	export const surroundCc = 0.69;
+
+	/** Degree of chromatic adaptation for the adapting luminance. */
 	export const degreeOfAdaptationD =
 		1 - Math.exp((-adaptingLuminance - 42) / 92) / 3.6;
 
@@ -93,8 +97,10 @@ export namespace CAM16_VIEWING_CONDITIONS {
 			20) *
 		backgroundNbb;
 
-	/** Constants used to derive CAM16 chroma from opponent-color responses. */
+	/** Chroma normalization factor derived from the reference white. */
 	export const chromaFactorKC = (1.64 - 0.29 ** whitePointY) ** 0.73;
+
+	/** Scaling constant converting the radial response into CAM16 chroma. */
 	export const constantP1 = (50000 / 13) * backgroundNbb;
 
 	/**

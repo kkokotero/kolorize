@@ -4,12 +4,13 @@
  * @module contrast/thresholds
  */
 
+import { AA, AAA, LARGE, UI } from "../internal/core/constants";
 import type { ContrastThresholds } from "./types";
 
 /** Default WCAG 2.1 thresholds used by {@link getContrastReport}. */
 export const DEFAULT_CONTRAST_THRESHOLDS: ContrastThresholds = {
-	aa: 4.5,
-	aaa: 7,
-	large: 3,
-	ui: 3,
+	aa: AA,
+	aaa: AAA,
+	large: LARGE,
+	ui: UI,
 };

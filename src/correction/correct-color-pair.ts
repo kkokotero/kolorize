@@ -15,6 +15,12 @@ import type {
 	CorrectionOptions,
 } from "./types";
 
+/**
+ * Removes pair-only settings before correcting the non-selected layer.
+ *
+ * @param options - Full pair options.
+ * @returns Correction options without `role` and `minContrast`.
+ */
 const withoutPairSettings = (
 	options: CorrectionPairOptions,
 ): Omit<CorrectionOptions, "against" | "role" | "minContrast"> => {

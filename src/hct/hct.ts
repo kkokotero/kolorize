@@ -1,21 +1,32 @@
 /**
  * Immutable HCT color value object.
  *
- * This module contains the public {@link Hct} class, which stores hue, chroma,
- * tone, and opacity and converts lazily to every supported color format. The
- * class is the main entry point of the package.
+ * `Hct` is the public façade over the scalar core in `src/internal/core`. RGB is
+ * resolved eagerly in the factories and stored as a read-only packed ARGB
+ * integer, so no getter mutates state and no heavy work happens at module load.
+ * The class keeps hue, chroma and tone stable when the tone changes, which
+ * makes it well suited to tonal palettes and accessible color systems.
  *
  * @module hct
+ *
+ * @example
+ * ```ts
+ * import { Hct } from "kolorize/hct";
+ *
+ * const brand = Hct.hex("#0be07d");
+ * const darker = brand.with({ t: 40 });
+ * console.log(darker.hex.hex);
+ * ```
  */
 
-import { forwardCam16 } from "./color-science/cam16";
 import {
-	linearizeSrgbByte,
-	lightnessToLuminanceY,
-	luminanceYToLightness,
-} from "./color-science/srgb";
+	argbFromHex,
+	argbFromRgb,
+	hexFromArgb,
+	hexaFromArgb,
+} from "../internal/core/channels";
+import { decodeHctFromArgb, encodeHctDetailed } from "../internal/core/hct";
 import { normalizeHct } from "./coordinates";
-import { formatHex, formatHexWithAlpha, parseHexColor } from "./formats/hex";
 import { unpackHsl } from "./formats/hsl";
 import { unpackArgb, unpackRgb, unpackRgba } from "./formats/packed-rgb";
 import {
@@ -30,214 +41,120 @@ import type {
 	RgbChannels,
 	RgbaChannels,
 } from "./formats/types";
-import { resolveChromaAndTone, TEMP_RGB_BUFFER } from "./gamut/solver";
-import { renderHctRgb } from "./rendering";
 
 /**
- * Represents a color in HCT and exposes lazily computed color-format objects.
+ * An immutable color in HCT with lazily formatted output objects.
  *
- * Instances are immutable: every property is read-only and methods that change
- * a coordinate return a new instance. HCT coordinates are stored exactly as
- * requested, while the sRGB conversion is deferred until a format getter is
- * accessed and then cached as a packed `0xRRGGBB` integer.
- *
- * Use one of the static factories to create an instance:
- *
- * - {@link Hct.from} for direct HCT coordinates.
- * - {@link Hct.rgb} for 8-bit sRGB channels.
- * - {@link Hct.hex} for hexadecimal strings.
- * - {@link Hct.argb} for packed ARGB integers.
- *
- * @example
- * ```ts
- * const color = Hct.from(200, 40, 60);
- *
- * console.log(color.hct); // { h: 200, c: 40, t: 60 }
- * console.log(color.toString()); // opaque hex string
- * ```
+ * Instances are created through the static factories and never change. Methods
+ * that alter a coordinate return a new instance. Hue is wrapped into
+ * `[0, 360)`, chroma is floored at zero and tone is clamped to `[0, 100]`;
+ * chroma is reduced automatically when the color falls outside sRGB.
  */
 export class Hct {
-	/**
-	 * @param hue - Hue angle in degrees.
-	 * @param chroma - Perceived colorfulness in CAM16 units.
-	 * @param tone - CIE L* tone on a scale from 0 to 100.
-	 * @param alpha - Opacity on a scale from 0 to 1.
-	 * @param rgbCache - Optional precomputed packed RGB value in `0xRRGGBB`
-	 * form, used by factories that already know the exact source bytes.
-	 * @param lightnessJ - Optional CAM16 lightness corresponding to `tone`.
-	 * When present, rendering can skip the gamut search.
-	 */
 	private constructor(
-		/** Hue angle in degrees. */
+		/** Hue angle in degrees, in `[0, 360)`. */
 		readonly hue: number,
-		/** Perceived colorfulness in CAM16 units. */
+		/** CAM16 chroma, reduced to the largest value that fits sRGB. */
 		readonly chroma: number,
-		/** CIE L* tone on a scale from 0 to 100. */
+		/** CIE L* tone in `[0, 100]`. */
 		readonly tone: number,
-		/** Opacity on a scale from 0 to 1. */
-		readonly alpha = 1,
-		rgbCache?: number,
-		private readonly lightnessJ?: number,
-	) {
-		this.rgbCache = rgbCache;
-	}
+		/** Opacity in `[0, 1]`. */
+		readonly alpha: number,
+		private readonly packedArgb: number,
+	) {}
 
 	/**
-	 * Packed RGB channels, computed on demand or initialized from exact source
-	 * channels.
+	 * Creates a color from HCT coordinates.
 	 *
-	 * `undefined` means the value has not been computed yet. Once computed, the
-	 * packed integer is reused by every getter.
-	 */
-	private rgbCache: number | undefined;
-
-	/**
-	 * Creates a color from HCT coordinates, reducing chroma when needed for
-	 * sRGB.
-	 *
-	 * Inputs are normalized first: hue wraps into `[0, 360)`, chroma is floored
-	 * at zero, and tone is clamped to `[0, 100]`. For intermediate tones the
-	 * solver finds the largest chroma that fits inside the sRGB gamut while
-	 * preserving the requested tone.
-	 *
-	 * @param hue - Hue angle in degrees. Values outside `[0, 360)` are wrapped.
-	 * @param chroma - Requested CAM16 chroma. Non-negative values are expected
-	 * and out-of-gamut values are reduced automatically.
+	 * @param hue - Hue angle in degrees; values outside `[0, 360)` are wrapped.
+	 * @param chroma - Requested CAM16 chroma; out-of-gamut values are reduced.
 	 * @param tone - CIE L* tone in `[0, 100]`.
-	 * @param alpha - Opacity in `[0, 1]`. Defaults to fully opaque.
-	 * @returns A new HCT color.
+	 * @param alpha - Opacity in `[0, 1]`. Defaults to `1`.
+	 * @returns A new immutable color.
 	 *
 	 * @example
 	 * ```ts
-	 * const color = Hct.from(120, 60, 50);
+	 * Hct.from(200, 40, 60).hct; // { h: 200, c: ..., t: 60 }
 	 * ```
 	 */
 	static from(hue: number, chroma: number, tone: number, alpha = 1): Hct {
 		const coordinates = normalizeHct(hue, chroma, tone);
-
-		// Exact endpoint tones do not require a CAM16 gamut search: black and
-		// white have no chroma and their linear RGB values are known.
-		if (coordinates.t === 0 || coordinates.t === 100) {
-			return new Hct(coordinates.h, 0, coordinates.t, alpha);
-		}
-
-		// Convert the perceptual tone into the relative luminance used by the
-		// gamut solver.
-		const targetY = lightnessToLuminanceY(coordinates.t);
-		const resolved = resolveChromaAndTone(
+		const encoded = encodeHctDetailed(
 			coordinates.h,
 			coordinates.c,
-			targetY,
-			TEMP_RGB_BUFFER,
-		);
-
-		return new Hct(
-			coordinates.h,
-			resolved.chroma,
 			coordinates.t,
 			alpha,
-			resolved.rgbValue,
-			resolved.lightnessJ,
+		);
+		return new Hct(
+			coordinates.h,
+			encoded.chroma,
+			coordinates.t,
+			alpha,
+			encoded.argb,
 		);
 	}
 
 	/**
-	 * Creates a color from 8-bit sRGB channels while preserving the source
-	 * channels.
+	 * Creates a color from 8-bit sRGB channels, preserving the exact source
+	 * bytes when the color is rendered again.
 	 *
-	 * Channels are clamped and rounded to valid bytes before conversion. The
-	 * original byte triplet is cached so that reading `rgb` or `hex` returns the
-	 * exact value that was supplied, even when the round trip through CAM16
-	 * would otherwise introduce a one-byte difference.
-	 *
-	 * @param red - Red channel, clamped to `[0, 255]` and rounded.
-	 * @param green - Green channel, clamped to `[0, 255]` and rounded.
-	 * @param blue - Blue channel, clamped to `[0, 255]` and rounded.
-	 * @param alpha - Opacity in `[0, 1]`. Defaults to fully opaque.
-	 * @returns A new HCT color.
+	 * @param red - Red channel, clamped and rounded to `[0, 255]`.
+	 * @param green - Green channel, clamped and rounded to `[0, 255]`.
+	 * @param blue - Blue channel, clamped and rounded to `[0, 255]`.
+	 * @param alpha - Opacity in `[0, 1]`. Defaults to `1`.
+	 * @returns A new immutable color.
 	 */
 	static rgb(red: number, green: number, blue: number, alpha = 1): Hct {
-		// Clamp and round channels so cached source RGB is always a valid byte
-		// triplet, even when the caller supplies fractional or out-of-range
-		// values.
-		const clampedRed = Math.round(Math.min(255, Math.max(0, red)));
-		const clampedGreen = Math.round(Math.min(255, Math.max(0, green)));
-		const clampedBlue = Math.round(Math.min(255, Math.max(0, blue)));
-
-		// Derive the perceptual hue and chroma from the encoded channels.
-		const [hue, chroma] = forwardCam16(clampedRed, clampedGreen, clampedBlue);
-
-		// Tone is derived from relative luminance using the linear-light
-		// channels, which matches the CIE L* definition used by HCT.
-		const linearRed = linearizeSrgbByte(clampedRed);
-		const linearGreen = linearizeSrgbByte(clampedGreen);
-		const linearBlue = linearizeSrgbByte(clampedBlue);
-		const luminanceY =
-			0.2126 * linearRed + 0.7152 * linearGreen + 0.0722 * linearBlue;
-
-		return new Hct(
-			hue,
-			chroma,
-			luminanceYToLightness(luminanceY),
-			alpha,
-			// Pack the original bytes so exact RGB round trips are preserved.
-			(clampedRed << 16) | (clampedGreen << 8) | clampedBlue,
-		);
+		const argb = argbFromRgb(red, green, blue, alpha);
+		const decoded = decodeHctFromArgb(argb);
+		return new Hct(decoded.hue, decoded.chroma, decoded.tone, alpha, argb);
 	}
 
 	/**
-	 * Creates a color from `#rgb`, `#rgba`, `#rrggbb`, or `#rrggbbaa` notation.
+	 * Creates a color from a CSS hexadecimal string.
 	 *
-	 * The leading `#` is optional. Short forms are expanded by duplicating each
-	 * digit, and the alpha pair, when present, is interpreted as a byte and
-	 * normalized to `[0, 1]`.
+	 * Accepts `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa`, with or without the
+	 * leading `#`.
 	 *
 	 * @param hex - Hexadecimal color string.
-	 * @returns A new HCT color.
+	 * @returns A new immutable color.
 	 */
 	static hex(hex: string): Hct {
-		const { red, green, blue, alpha } = parseHexColor(hex);
-		return Hct.rgb(red, green, blue, alpha);
+		const argb = argbFromHex(hex);
+		return Hct.rgb(
+			(argb >> 16) & 255,
+			(argb >> 8) & 255,
+			argb & 255,
+			((argb >>> 24) & 255) / 255,
+		);
 	}
 
 	/**
 	 * Creates a color from a packed unsigned ARGB integer.
 	 *
 	 * @param argbValue - Packed integer in `0xAARRGGBB` form.
-	 * @returns A new HCT color.
+	 * @returns A new immutable color.
 	 *
 	 * @example
 	 * ```ts
-	 * const color = Hct.argb(0xff336699); // fully opaque #336699
+	 * Hct.argb(0xff336699); // opaque #336699
 	 * ```
 	 */
 	static argb(argbValue: number): Hct {
-		// Extract the packed alpha and RGB bytes before using the shared RGB
-		// factory. Unsigned shifts keep the alpha byte in the range 0-255.
-		const alpha = ((argbValue >>> 24) & 255) / 255;
-		const red = (argbValue >> 16) & 255;
-		const green = (argbValue >> 8) & 255;
-		const blue = argbValue & 255;
-		return Hct.rgb(red, green, blue, alpha);
+		return Hct.rgb(
+			(argbValue >> 16) & 255,
+			(argbValue >> 8) & 255,
+			argbValue & 255,
+			((argbValue >>> 24) & 255) / 255,
+		);
 	}
 
 	/**
-	 * Creates a new color with the specified HCT coordinates or opacity
-	 * overrides.
+	 * Returns a copy with selected HCT coordinates or opacity replaced.
 	 *
-	 * Omitted fields inherit the current value. Because the result goes through
-	 * {@link Hct.from}, changing tone or chroma may reduce chroma to keep the
-	 * color inside the sRGB gamut.
-	 *
-	 * @param overrides - Partial coordinates. `h`, `c`, and `t` are HCT values;
-	 * `a` is the normalized opacity.
-	 * @returns A new HCT color; the receiver is not modified.
-	 *
-	 * @example
-	 * ```ts
-	 * const lighter = color.with({ t: 80 });
-	 * const transparent = color.with({ a: 0.5 });
-	 * ```
+	 * @param overrides - Partial coordinates: `h`, `c`, `t` in HCT units and `a`
+	 * as normalized opacity. Omitted fields keep their current value.
+	 * @returns A new color; the receiver is unchanged.
 	 */
 	with(overrides: { h?: number; c?: number; t?: number; a?: number }): Hct {
 		return Hct.from(
@@ -248,122 +165,62 @@ export class Hct {
 		);
 	}
 
-	/**
-	 * Computes the encoded sRGB channels on first access and reuses them
-	 * afterward.
-	 *
-	 * This lazy cache keeps instance creation cheap for colors that are only
-	 * manipulated in HCT space and never rendered. When a CAM16 lightness was
-	 * already solved during creation, it is passed to the renderer to avoid a
-	 * second gamut search.
-	 *
-	 * @returns The packed `0xRRGGBB` value.
-	 */
-	private get rgbValue(): number {
-		if (this.rgbCache === undefined) {
-			this.rgbCache = renderHctRgb(
-				this.hue,
-				this.chroma,
-				this.tone,
-				this.lightnessJ,
-			);
-		}
-		return this.rgbCache;
-	}
-
-	/**
-	 * Returns alpha and RGB channels as an object, with alpha encoded from 0 to
-	 * 255.
-	 *
-	 * @returns The `a`, `r`, `g`, and `b` channel object.
-	 */
+	/** Alpha and RGB channels, with alpha encoded from 0 to 255. */
 	get argb(): ArgbChannels {
-		return unpackArgb(this.rgbValue, this.alpha);
+		return unpackArgb(this.packedArgb & 0xffffff, this.alpha);
 	}
 
-	/**
-	 * Returns the opaque hexadecimal representation as an object.
-	 *
-	 * @returns An object whose `hex` field is a `#rrggbb` string.
-	 */
+	/** Opaque lowercase hex string (`#rrggbb`). */
 	get hex(): { hex: string } {
-		return { hex: formatHex(this.rgbValue) };
+		return { hex: hexFromArgb(this.packedArgb) };
 	}
 
-	/**
-	 * Returns the hexadecimal representation including the alpha byte as an
-	 * object.
-	 *
-	 * @returns An object whose `hexa` field is a `#rrggbbaa` string.
-	 */
+	/** Hex string including the alpha byte (`#rrggbbaa`). */
 	get hexa(): { hexa: string } {
-		return { hexa: formatHexWithAlpha(this.rgbValue, this.alpha) };
+		return { hexa: hexaFromArgb(this.packedArgb) };
 	}
 
-	/**
-	 * Returns the opaque sRGB channels as an object.
-	 *
-	 * @returns The `r`, `g`, and `b` channels as bytes in `[0, 255]`.
-	 */
+	/** Opaque sRGB channels as 8-bit integers. */
 	get rgb(): RgbChannels {
-		return unpackRgb(this.rgbValue);
+		return unpackRgb(this.packedArgb);
 	}
 
-	/**
-	 * Returns sRGB channels and normalized alpha as an object.
-	 *
-	 * @returns The `r`, `g`, and `b` bytes plus a normalized `a` value rounded
-	 * to three decimal places.
-	 */
+	/** sRGB channels plus normalized alpha rounded to three decimals. */
 	get rgba(): RgbaChannels {
-		return unpackRgba(this.rgbValue, this.alpha);
+		return unpackRgba(this.packedArgb, this.alpha);
 	}
 
-	/**
-	 * Returns the HSL channels as an object.
-	 *
-	 * @returns Rounded hue in degrees plus saturation and lightness percentages.
-	 */
+	/** HSL channels as rounded degrees and percentages. */
 	get hsl(): HslChannels {
-		return unpackHsl(this.rgbValue);
+		return unpackHsl(this.packedArgb);
 	}
 
-	/**
-	 * Returns the HSL channels and normalized alpha as an object.
-	 *
-	 * @returns The HSL channels plus a normalized `a` value rounded to three
-	 * decimal places.
-	 */
+	/** HSL channels plus normalized alpha rounded to three decimals. */
 	get hsla(): HslaChannels {
 		return { ...this.hsl, a: Number(this.alpha.toFixed(3)) };
 	}
 
-	/**
-	 * Returns the HCT coordinates as an object.
-	 *
-	 * @returns The requested `h`, `c`, and `t` values. When chroma was reduced
-	 * to fit the gamut, the reduced value is reported.
-	 */
+	/** HCT coordinates, with chroma already reduced to fit sRGB. */
 	get hct(): HctChannels {
 		return { h: this.hue, c: this.chroma, t: this.tone };
 	}
 
 	/**
-	 * Returns a hexadecimal string, including alpha only when the color is
-	 * translucent.
+	 * Returns the packed ARGB representation directly, without allocating an
+	 * intermediate channels object.
 	 *
-	 * @returns `#rrggbb` for opaque colors, `#rrggbbaa` otherwise.
+	 * @returns Packed integer in `0xAARRGGBB` form.
 	 */
+	toArgb(): number {
+		return this.packedArgb;
+	}
+
+	/** Hex string with alpha only when the color is translucent. */
 	toString(): string {
 		return this.alpha < 1 ? this.hexa.hexa : this.hex.hex;
 	}
 
-	/**
-	 * Serializes all supported color formats as separate objects.
-	 *
-	 * @returns A plain object containing every format getter, suitable for
-	 * `JSON.stringify`.
-	 */
+	/** Every supported color format in one JSON-serializable object. */
 	toJSON(): HctFormatSet {
 		return serializeColorFormats(this);
 	}

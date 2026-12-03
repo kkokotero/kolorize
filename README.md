@@ -30,6 +30,28 @@ Kolorize is an ECMAScript module and has no runtime dependencies.
 | `kolorize/correction`  | Correct a color or a layered color pair, with configurable comfort strength |
 | `kolorize/suggestions` | Generate contrast-oriented color alternatives                               |
 
+## Architecture
+
+The public API keeps its value objects (`Hct`, contrast reports, correction
+results), but all numeric work happens in a small scalar core under
+`src/internal/core`:
+
+- `channels.ts` — ARGB packing, hex parsing/formatting, sRGB transfer functions
+  and relative luminance.
+- `hct.ts` — CAM16 forward/inverse transforms and the sRGB gamut solver.
+- `contrast.ts` — WCAG ratios and an **O(1) tone solver**.
+
+Core functions return one number (or a boolean) and never mutate module state.
+`Hct` is a façade that resolves its packed RGB once in the factory; contrast and
+correction APIs are thin wrappers around the core. Everything is synchronous:
+there is no `async`, `await` or `Promise` anywhere in the library.
+
+This shape lets bundlers drop entire modules when they are unused. For example,
+an app that only reads the AA threshold bundles a single constant instead of
+the color-science code. CAM16 math itself is not evaluated at build time —
+minifiers cannot constant-fold `Math.pow` chains across modules — but pure
+exports such as `AA`, `AAA`, `LARGE` and `UI` are folded to literals.
+
 ## Quick start
 
 ```ts
@@ -84,6 +106,26 @@ console.log(result.contrast?.passesAA);
 Available correction strengths are `"soft"`, `"medium"`, and `"strong"`.
 Explicit `toneRange` and `chromaRange` options can further tailor a correction.
 
+The numeric enums exported by `kolorize/correction` can be used instead of the
+string literals. They are plain `as const` objects, so no runtime enum wrapper
+is emitted:
+
+```ts
+import { correctColor, Layer, Preference, Strength } from "kolorize/correction";
+
+const result = correctColor("#00ff40", {
+	against: "#ff0000",
+	strength: Strength.Medium,
+	role: Layer.Upper,
+	prefer: Preference.Closest,
+	minContrast: 4.5,
+});
+```
+
+Contrast correction solves the required tone directly from the WCAG equation
+instead of scanning a tone ladder, so its cost does not grow with the requested
+ratio or the configured step.
+
 ## Validate contrast
 
 Reports include the measured ratio and checks for normal text, large text, and
@@ -98,6 +140,14 @@ const report = getContrastReport("#10261b", "#ffffff");
 console.log(report.ratio);
 console.log(report.passesAA);
 console.log(meetsContrast("#10261b", "#ffffff", 7));
+```
+
+The thresholds are also exported as scalars for build-time folding:
+
+```ts
+import { AA, AAA, LARGE, UI } from "kolorize/contrast";
+
+console.log(AA); // 4.5, emitted as a literal by minifiers
 ```
 
 ## Explore alternatives
@@ -118,6 +168,17 @@ for (const suggestion of alternatives) {
 	console.log(suggestion.hex, suggestion.ratio);
 }
 ```
+
+## Performance notes
+
+- Contrast ratios take packed ARGB integers internally; the string-to-ARGB
+  conversion happens once at the API boundary.
+- The default opaque-white backdrop is a constant, so fully opaque pairs never
+  allocate or re-parse a backdrop color.
+- Tone correction is O(1): the WCAG equation is inverted and the result is
+  converted to CIE L* directly.
+- Suggestion generation inspects at most twelve constant-size candidates rather
+  than materialising a full tonal ladder.
 
 ## Development
 

@@ -5,6 +5,7 @@
  */
 
 import type { Hct } from "../hct";
+import type { Preference } from "./enums";
 
 /** A color accepted by the color utility modules. */
 export type ColorInput = Hct | string;
@@ -16,4 +17,4 @@ export type ToneRange = readonly [minimum: number, maximum: number];
 export type ChromaRange = readonly [minimum: number, maximum: number];
 
 /** Direction used when searching for a tone that satisfies a contrast target. */
-export type ContrastPreference = "closest" | "lighter" | "darker";
+export type ContrastPreference = Preference | "closest" | "lighter" | "darker";

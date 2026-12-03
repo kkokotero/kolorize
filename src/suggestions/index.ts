@@ -12,6 +12,8 @@ export {
 	suggestContrastPair,
 	suggestContrastColorsBothWays,
 } from "./both-ways";
+
+/** Public option and result types for contrast-oriented suggestions. */
 export type {
 	BothWaysOptions,
 	ContrastRole,

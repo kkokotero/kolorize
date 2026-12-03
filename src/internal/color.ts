@@ -7,6 +7,7 @@
 import { Hct } from "../hct";
 import { linearizeSrgbByte } from "../hct/color-science/srgb";
 import type { RgbChannels } from "../hct/formats/types";
+import { argbFromHex } from "./core/channels";
 import type { ColorInput } from "./types";
 
 /** Opaque white, used as the default backdrop for alpha compositing. */
@@ -20,6 +21,10 @@ export const WHITE_RGB: RgbChannels = { r: 255, g: 255, b: 255 };
  */
 export const asHct = (color: ColorInput): Hct =>
 	typeof color === "string" ? Hct.hex(color) : color;
+
+/** Resolves the public color input into a packed ARGB integer. */
+export const argbFromColor = (color: ColorInput): number =>
+	typeof color === "string" ? argbFromHex(color) : color.toArgb();
 
 /**
  * Clamps a numeric value into an inclusive interval.

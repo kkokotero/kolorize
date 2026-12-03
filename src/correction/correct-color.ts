@@ -1,39 +1,65 @@
 /**
  * Conservative aesthetic color correction.
  *
+ * The comfort stage is pure scalar math; contrast correction is delegated to
+ * the O(1) tone solver. No candidate arrays or search loops are involved.
+ *
  * @module correction/correct-color
  */
 
 import { getContrastReport } from "../contrast/report";
 import type { ContrastOptions } from "../contrast/types";
 import { Hct } from "../hct";
-import { asHct, clamp } from "../internal/color";
+import { asHct } from "../internal/color";
+import { Layer } from "../internal/enums";
+import { toLayer, toStrength } from "../internal/options";
 import type { ChromaRange, ColorInput, ToneRange } from "../internal/types";
 import { adjustToneForContrast } from "./adjust-tone-for-contrast";
-import { normalizeRange } from "./tone-search";
 import type {
 	AdjustToneForContrastOptions,
 	CorrectionOptions,
 	CorrectionResult,
-	CorrectionStrength,
 } from "./types";
 
-/**
- * CAM16 reports a small residual chroma for neutral sRGB grays (about 1.9 for
- * `#808080`). This threshold keeps those colors classified as grayscale when
- * the caller enables {@link CorrectionOptions.preserveGrayscale}.
- */
+/** CAM16 reports a small residual chroma for neutral sRGB grays. */
 const NEAR_GRAY_CHROMA = 2.5;
 
-const CORRECTION_PROFILES: Record<
-	CorrectionStrength,
-	{ toneRange: ToneRange; chromaRange: ChromaRange; maxHueShift: number }
-> = {
-	soft: { toneRange: [8, 92], chromaRange: [0, 80], maxHueShift: 0 },
-	medium: { toneRange: [10, 90], chromaRange: [0, 48], maxHueShift: 7.5 },
-	strong: { toneRange: [14, 86], chromaRange: [0, 32], maxHueShift: 15 },
-};
+/** Bounds and hue-shift limit for one comfort profile. */
+interface Profile {
+	/** Comfortable tone interval. */
+	toneRange: ToneRange;
+	/** Comfortable chroma interval. */
+	chromaRange: ChromaRange;
+	/** Maximum hue rotation toward the other color, in degrees. */
+	maxHueShift: number;
+}
 
+/** Soft, medium and strong comfort profiles, indexed by `Strength`. */
+const PROFILES: readonly Profile[] = [
+	{ toneRange: [8, 92], chromaRange: [0, 80], maxHueShift: 0 },
+	{ toneRange: [10, 90], chromaRange: [0, 48], maxHueShift: 7.5 },
+	{ toneRange: [14, 86], chromaRange: [0, 32], maxHueShift: 15 },
+];
+
+/**
+ * Sorts a two-value range into ascending order.
+ *
+ * @param range - Two bounds in any order.
+ * @returns The same bounds from lowest to highest.
+ */
+const normalizeRange = (range: readonly [number, number]): [number, number] => [
+	Math.min(range[0], range[1]),
+	Math.max(range[0], range[1]),
+];
+
+/**
+ * Rotates one hue partway toward another along the shortest arc.
+ *
+ * @param hue - Original hue in degrees.
+ * @param towardHue - Target hue in degrees.
+ * @param maximumShift - Maximum rotation in degrees.
+ * @returns A hue in `[0, 360)`.
+ */
 const harmonizeHue = (
 	hue: number,
 	towardHue: number,
@@ -48,35 +74,23 @@ const harmonizeHue = (
 /**
  * Applies a perceptual color correction with optional comfort intensity.
  *
- * The default behavior:
+ * The aesthetic stage clamps tone and chroma into a comfortable profile and
+ * optionally harmonizes hue toward the other color. The contrast stage then
+ * solves the required tone in constant time.
  *
- * - Uses a configurable comfort profile to soften tone and chroma.
- * - Keeps hue unchanged at soft strength; medium and strong harmonize it
- *   slightly toward `against`.
- * - Preserves grayscale colors instead of adding chroma.
- * - Optionally searches for a tone that satisfies a contrast target against a
- *   fixed color in the other layer.
- *
- * `strength` defaults to `"soft"` to preserve the original behavior. Explicit
- * tone and chroma ranges override the selected profile.
- *
- * @param color - Color to correct.
- * @param options - Aesthetic bounds and optional contrast target.
- * @returns The original and corrected colors plus adjustment details.
+ * @param color - Color to correct, as an `Hct` instance or hex string.
+ * @param options - Comfort strength, optional contrast target and overrides.
+ * @returns Original color, corrected color and their adjustments. A contrast
+ * report is included when `options.against` was supplied.
  *
  * @example
  * ```ts
  * const result = correctColor("#00ff40", {
  *   against: "#ff0000",
  *   strength: "strong",
+ *   minContrast: 4.5,
  * });
- * result.corrected.chroma <= 32; // true
- *
- * const accessible = correctColor("#777777", {
- *   against: "#ffffff",
- *   minContrast: 7,
- * });
- * accessible.contrast?.passesAAA; // true
+ * console.log(result.corrected.hex.hex, result.contrast?.passesAA);
  * ```
  */
 export const correctColor = (
@@ -84,7 +98,7 @@ export const correctColor = (
 	options: CorrectionOptions = {},
 ): CorrectionResult => {
 	const original = asHct(color);
-	const profile = CORRECTION_PROFILES[options.strength ?? "soft"];
+	const profile = PROFILES[toStrength(options.strength)]!;
 	const [minimumTone, maximumTone] = normalizeRange(
 		options.toneRange ?? profile.toneRange,
 	);
@@ -92,7 +106,7 @@ export const correctColor = (
 		options.chromaRange ?? profile.chromaRange,
 	);
 	const preserveGrayscale = options.preserveGrayscale ?? true;
-	const role = options.role ?? "upper";
+	const role = toLayer(options.role);
 	const fixedColor =
 		options.against !== undefined ? asHct(options.against) : undefined;
 	const hue =
@@ -103,11 +117,11 @@ export const correctColor = (
 			? harmonizeHue(original.hue, fixedColor.hue, profile.maxHueShift)
 			: original.hue;
 
-	const tone = clamp(original.tone, minimumTone, maximumTone);
+	const tone = Math.min(maximumTone, Math.max(minimumTone, original.tone));
 	const chroma =
 		preserveGrayscale && original.chroma < NEAR_GRAY_CHROMA
 			? original.chroma
-			: clamp(original.chroma, minimumChroma, maximumChroma);
+			: Math.min(maximumChroma, Math.max(minimumChroma, original.chroma));
 
 	let corrected = Hct.from(hue, chroma, tone, original.alpha);
 
@@ -115,7 +129,7 @@ export const correctColor = (
 		const adjustOptions: AdjustToneForContrastOptions = {
 			toneRange: options.contrastToneRange ?? [0, 100],
 			step: options.step ?? 1,
-			role,
+			...(options.role !== undefined ? { role: options.role } : {}),
 			...(options.prefer !== undefined ? { prefer: options.prefer } : {}),
 			...(options.backdrop !== undefined ? { backdrop: options.backdrop } : {}),
 		};
@@ -132,7 +146,7 @@ export const correctColor = (
 		options.backdrop !== undefined ? { backdrop: options.backdrop } : {};
 	const contrast =
 		options.against !== undefined
-			? role === "upper"
+			? role === Layer.Upper
 				? getContrastReport(corrected, options.against, contrastOptions)
 				: getContrastReport(options.against, corrected, contrastOptions)
 			: undefined;

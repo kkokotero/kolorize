@@ -1,36 +1,45 @@
 /**
- * Contrast-driven tone adjustment.
+ * O(1) contrast-driven tone adjustment.
+ *
+ * The required tone is solved analytically from the WCAG ratio equation instead
+ * of scanning a candidate ladder. Hue, chroma and alpha are preserved unless
+ * the sRGB gamut requires a chroma reduction.
  *
  * @module correction/adjust-tone-for-contrast
  */
 
 import { getContrastRatio } from "../contrast/ratio";
-import type { ContrastOptions } from "../contrast/types";
 import type { Hct } from "../hct";
-import { asHct } from "../internal/color";
+import { argbFromColor, asHct } from "../internal/color";
+import {
+	OPAQUE_WHITE,
+	relativeLuminanceFromArgb,
+} from "../internal/core/channels";
+import { toneForContrast } from "../internal/core/contrast";
+import { Layer } from "../internal/enums";
+import { toLayer, toPreference } from "../internal/options";
 import type { ColorInput } from "../internal/types";
-import { buildToneCandidates } from "./tone-search";
 import type { AdjustToneForContrastOptions } from "./types";
 
 /**
  * Adjusts only the tone of a color until it reaches a contrast target.
  *
- * Hue, chroma, and alpha are preserved as much as the sRGB gamut allows. When
- * multiple tones satisfy the target, the search preference decides which one
- * wins. If no tone reaches the target, the highest-contrast candidate found is
- * returned instead.
+ * Hue, chroma and alpha are preserved as much as the sRGB gamut allows. The
+ * required tone is solved in constant time from the WCAG ratio equation; no
+ * candidate ladder is scanned. When the target is unreachable, the closest
+ * representable tone is returned instead.
  *
- * @param color - Color to adjust.
+ * @param color - Color to adjust, as an `Hct` instance or hex string.
  * @param against - Fixed color in the other layer.
  * @param minimum - Required WCAG contrast ratio.
- * @param options - Layer role, search direction, tone bounds, step, and backdrop.
- * @returns The adjusted color, or the closest option when the target is
- * unreachable.
+ * @param options - Layer role, direction, tone bounds and backdrop.
+ * @returns The adjusted color; the original instance is returned when it
+ * already meets the target.
  *
  * @example
  * ```ts
- * const readable = adjustToneForContrast("#777777", "#ffffff", 7);
- * getContrastReport(readable, "#ffffff").passesAAA; // true
+ * const readable = adjustToneForContrast("#777777", "#ffffff", 4.5);
+ * getContrastReport(readable, "#ffffff").passesAA; // true
  * ```
  */
 export const adjustToneForContrast = (
@@ -39,45 +48,39 @@ export const adjustToneForContrast = (
 	minimum: number,
 	options: AdjustToneForContrastOptions = {},
 ): Hct => {
-	const originalColor = asHct(color);
-	const fixedColor = asHct(against);
-	const role = options.role ?? "upper";
-	const contrastOptions: ContrastOptions =
-		options.backdrop !== undefined ? { backdrop: options.backdrop } : {};
-	const getCandidateRatio = (candidateColor: Hct): number =>
-		role === "upper"
-			? getContrastRatio(candidateColor, fixedColor, contrastOptions)
-			: getContrastRatio(fixedColor, candidateColor, contrastOptions);
+	const original = asHct(color);
+	const role = toLayer(options.role);
+	const backdropArgb =
+		options.backdrop === undefined
+			? OPAQUE_WHITE
+			: argbFromColor(options.backdrop);
+	const preference = toPreference(options.prefer);
+	const contrastOptions =
+		options.backdrop === undefined ? {} : { backdrop: options.backdrop };
 
-	if (getCandidateRatio(originalColor) >= minimum) {
-		return originalColor;
-	}
+	const getRatio = (candidate: Hct): number =>
+		role === Layer.Upper
+			? getContrastRatio(candidate, against, contrastOptions)
+			: getContrastRatio(against, candidate, contrastOptions);
 
-	const [minimumTone, maximumTone] = options.toneRange ?? [0, 100];
-	const candidates = buildToneCandidates(
-		originalColor.tone,
-		minimumTone,
-		maximumTone,
-		options.step ?? 1,
-		options.prefer ?? "closest",
+	if (getRatio(original) >= minimum) return original;
+
+	const fixedLuminance = relativeLuminanceFromArgb(
+		argbFromColor(against),
+		backdropArgb,
+	);
+	let tone = toneForContrast(
+		fixedLuminance,
+		minimum,
+		preference,
+		original.tone,
 	);
 
-	let bestCandidate = originalColor;
-	let bestRatio = getCandidateRatio(originalColor);
-
-	for (const tone of candidates) {
-		const candidateColor = originalColor.with({ t: tone });
-		const ratio = getCandidateRatio(candidateColor);
-
-		if (ratio > bestRatio) {
-			bestCandidate = candidateColor;
-			bestRatio = ratio;
-		}
-
-		if (ratio >= minimum) {
-			return candidateColor;
-		}
+	if (options.toneRange !== undefined) {
+		const low = Math.min(options.toneRange[0], options.toneRange[1]);
+		const high = Math.max(options.toneRange[0], options.toneRange[1]);
+		tone = Math.min(high, Math.max(low, tone));
 	}
 
-	return bestCandidate;
+	return original.with({ t: tone });
 };

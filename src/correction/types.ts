@@ -6,6 +6,7 @@
 
 import type { ContrastReport } from "../contrast/types";
 import type { Hct } from "../hct";
+import type { Layer, Strength } from "../internal/enums";
 import type {
 	ChromaRange,
 	ColorInput,
@@ -14,10 +15,10 @@ import type {
 } from "../internal/types";
 
 /** Layer being modified relative to the fixed color. */
-export type ContrastLayer = "upper" | "under";
+export type ContrastLayer = Layer | "upper" | "under";
 
 /** Intensity of the color comfort adjustments. */
-export type CorrectionStrength = "soft" | "medium" | "strong";
+export type CorrectionStrength = Strength | "soft" | "medium" | "strong";
 
 /** Options for {@link adjustToneForContrast}. */
 export interface AdjustToneForContrastOptions {
