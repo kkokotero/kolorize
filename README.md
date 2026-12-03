@@ -208,6 +208,38 @@ const brandTheme = createTheme("#6750a4", { scheme: BrandScheme });
 
 `LightScheme` and `DarkScheme` are also exported as the built-in defaults.
 
+Choose a built-in color variant by passing its scheme class. The supported
+variants are `SchemeMonochrome`, `SchemeNeutral`, `SchemeTonalSpot`,
+`SchemeVibrant`, `SchemeExpressive`, `SchemeFidelity`, `SchemeContent`,
+`SchemeRainbow`, `SchemeFruitSalad`, `SchemeCmf`, `SchemeSoft`, `SchemeMuted`,
+`SchemeWarm`, `SchemeCool`, and `SchemeHighContrast`:
+
+```ts
+import { createTheme, SchemeTonalSpot } from "kolorize/theme";
+
+const materialTheme = createTheme("#744c9d", {
+	scheme: SchemeTonalSpot,
+});
+
+console.log(materialTheme.schemes.light.primary.hex.hex);
+console.log(materialTheme.schemes.dark.primary.hex.hex);
+```
+
+Variant palettes are generated separately for light and dark modes. The
+top-level `theme.palettes` contains the light-mode palettes; use
+`theme.schemes.light.palettes` or `theme.schemes.dark.palettes` to inspect the
+palettes for a specific mode. `SchemeCmf` also accepts extra source colors with
+`sourceColors`, where the primary seed remains the first source:
+
+```ts
+import { createTheme, SchemeCmf } from "kolorize/theme";
+
+const cmfTheme = createTheme("#6750a4", {
+	scheme: SchemeCmf,
+	sourceColors: ["#00a884"],
+});
+```
+
 Add arbitrary named color palettes alongside the standard roles. Both light
 and dark schemes share these palettes, and custom schemes can use them to
 derive their role colors:

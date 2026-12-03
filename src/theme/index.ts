@@ -6,7 +6,25 @@
 
 export { createTheme } from "./create-theme";
 export { Scheme } from "./scheme";
-export { DarkScheme, LightScheme } from "./schemes";
+export {
+	DarkScheme,
+	LightScheme,
+	SchemeCmf,
+	SchemeContent,
+	SchemeCool,
+	SchemeExpressive,
+	SchemeFidelity,
+	SchemeFruitSalad,
+	SchemeHighContrast,
+	SchemeMonochrome,
+	SchemeMuted,
+	SchemeNeutral,
+	SchemeRainbow,
+	SchemeSoft,
+	SchemeTonalSpot,
+	SchemeVibrant,
+	SchemeWarm,
+} from "./schemes";
 export { createTonalPalette, TonalPalette } from "./tonal-palette";
 export type {
 	Theme,
@@ -18,4 +36,5 @@ export type {
 	ThemePalettes,
 	ThemePaletteSeeds,
 	ThemeSchemeConstructor,
+	ThemeSchemeVariant,
 } from "./types";

@@ -12,6 +12,7 @@ describe("Hct reference color vectors", () => {
 			{ h: 45, c: 60, t: 5, hex: "#230900" },
 			{ h: 40, c: 60, t: 1, hex: "#0c0100" },
 			{ h: 60, c: 40, t: 5, hex: "#1f0c00" },
+			{ h: 12, c: 60, t: 21, hex: "#6b0221" },
 			{ h: 260, c: 20, t: 1, hex: "#00040e" },
 			{ h: 120, c: 0, t: 99, hex: "#fcfcfc" },
 			{ h: 180, c: 60, t: 99, hex: "#f3fffa" },

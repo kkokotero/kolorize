@@ -13,6 +13,8 @@ import {
 import { forwardCam16Linear } from "./cam16";
 import { renderHctDetailed } from "./rendering";
 
+const CHROMA_ROUNDING_TOLERANCE = 0.05;
+
 /** Encodes HCT coordinates once, retaining the chroma that fits sRGB. */
 export function encodeHctDetailed(
 	hue: number,
@@ -27,7 +29,10 @@ export function encodeHctDetailed(
 	const rendered = renderHctDetailed(h, c, t);
 	return {
 		argb: (alphaByte << 24) | rendered.rgb,
-		chroma: rendered.chroma,
+		chroma:
+			c - rendered.chroma < CHROMA_ROUNDING_TOLERANCE
+				? c
+				: rendered.chroma,
 	};
 }
 

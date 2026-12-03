@@ -9,23 +9,71 @@
 
 import { Hct } from "../hct";
 import { asHct } from "../internal/color";
+import { TonalPalette } from "./tonal-palette";
 import type {
 	ThemeColorInput,
 	ThemeColorScheme,
 	ThemeMode,
+	ThemeOptions,
+	ThemePaletteName,
 	ThemePalettes,
 } from "./types";
 
 /** Base implementation shared by the default and custom theme schemes. */
 export class Scheme implements ThemeColorScheme {
 	readonly seed: Hct;
+	private readonly basePalettes: ThemePalettes;
+	private resolvedPalettes: ThemePalettes | undefined;
+	protected readonly sourceColors: readonly Hct[];
+	protected readonly options: ThemeOptions;
 
 	constructor(
 		seed: ThemeColorInput,
 		readonly mode: ThemeMode,
-		readonly palettes: ThemePalettes,
+		palettes: ThemePalettes,
+		sourceColors: readonly Hct[] = [],
+		options: ThemeOptions = {},
 	) {
 		this.seed = asHct(seed);
+		this.basePalettes = palettes;
+		this.sourceColors = [this.seed, ...sourceColors];
+		this.options = options;
+	}
+
+	get palettes(): ThemePalettes {
+		if (this.resolvedPalettes !== undefined) return this.resolvedPalettes;
+
+		const definitions: Record<
+			ThemePaletteName,
+			readonly [hue: number, chroma: number] | undefined
+		> = {
+			primary: this.getPrimaryPaletteDefinition(),
+			secondary: this.getSecondaryPaletteDefinition(),
+			tertiary: this.getTertiaryPaletteDefinition(),
+			neutral: this.getNeutralPaletteDefinition(),
+			neutralVariant: this.getNeutralVariantPaletteDefinition(),
+			error: this.getErrorPaletteDefinition(),
+		};
+		let palettes: Record<string, TonalPalette> | undefined;
+		for (const name of Object.keys(definitions) as ThemePaletteName[]) {
+			const definition = definitions[name];
+			const seed =
+				name === "primary" ? undefined : this.options.paletteSeeds?.[name];
+			if (seed === undefined && definition === undefined) continue;
+
+			palettes ??= Object.assign(
+				Object.create(null) as Record<string, TonalPalette>,
+				this.basePalettes,
+			);
+			if (seed !== undefined) {
+				const color = asHct(seed);
+				palettes[name] = new TonalPalette(color.hue, color.chroma);
+			} else if (definition !== undefined) {
+				palettes[name] = new TonalPalette(...definition);
+			}
+		}
+		this.resolvedPalettes = (palettes ?? this.basePalettes) as ThemePalettes;
+		return this.resolvedPalettes;
 	}
 
 	get primary(): Hct {
@@ -175,6 +223,43 @@ export class Scheme implements ThemeColorScheme {
 	get surfaceContainerHighest(): Hct {
 		return this.tone("neutral", 90, 22);
 	}
+
+	protected getPrimaryPaletteDefinition():
+		| readonly [hue: number, chroma: number]
+		| undefined {
+		return undefined;
+	}
+
+	protected getSecondaryPaletteDefinition():
+		| readonly [hue: number, chroma: number]
+		| undefined {
+		return undefined;
+	}
+
+	protected getTertiaryPaletteDefinition():
+		| readonly [hue: number, chroma: number]
+		| undefined {
+		return undefined;
+	}
+
+	protected getNeutralPaletteDefinition():
+		| readonly [hue: number, chroma: number]
+		| undefined {
+		return undefined;
+	}
+
+	protected getNeutralVariantPaletteDefinition():
+		| readonly [hue: number, chroma: number]
+		| undefined {
+		return undefined;
+	}
+
+	protected getErrorPaletteDefinition():
+		| readonly [hue: number, chroma: number]
+		| undefined {
+		return undefined;
+	}
+
 
 	protected tone(
 		palette: string,

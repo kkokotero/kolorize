@@ -11,9 +11,11 @@ import { inverseCam16ToBuffer } from "./color-science/cam16";
 import {
 	gammaCompressSrgbChannel,
 	lightnessToLuminanceY,
+	linearizeSrgbChannel,
 } from "./color-science/srgb";
 import type { RGBTuple } from "./color-science/types";
 import { resolveChromaAndTone, TEMP_RGB_BUFFER } from "./gamut/solver";
+import { solveHctToArgb } from "../internal/core/hct/material-solver";
 
 /**
  * Computes a packed 24-bit RGB value from HCT coordinates.
@@ -45,6 +47,14 @@ export const renderHctRgb = (
 ): number => {
 	// Guard against callers that bypass `Hct.from` and pass raw tone values.
 	const clampedTone = Math.min(100, Math.max(0, tone));
+
+	if (lightnessJ === undefined) {
+		const argb = solveHctToArgb(hue, chroma, clampedTone);
+		buffer[0] = linearizeSrgbChannel((argb >> 16) & 255);
+		buffer[1] = linearizeSrgbChannel((argb >> 8) & 255);
+		buffer[2] = linearizeSrgbChannel(argb & 255);
+		return argb & 0xffffff;
+	}
 
 	if (clampedTone === 0 || clampedTone === 100) {
 		// Pure black and pure white need no CAM16 round trip: linear RGB is

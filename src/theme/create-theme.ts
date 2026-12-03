@@ -67,17 +67,18 @@ export function createTheme(
 		}
 		palettes[name] = createPaletteFromSeed(paletteSeed);
 	}
+	const sourceColors = (options.sourceColors ?? []).map(asHct);
 	const light =
 		options.scheme === undefined
 			? new LightScheme(primary, palettes)
-			: new options.scheme(primary, "light", palettes);
+			: new options.scheme(primary, "light", palettes, sourceColors, options);
 	const dark =
 		options.scheme === undefined
 			? new DarkScheme(primary, palettes)
-			: new options.scheme(primary, "dark", palettes);
+			: new options.scheme(primary, "dark", palettes, sourceColors, options);
 
 	return {
-		palettes,
+		palettes: light.palettes,
 		schemes: { light, dark },
 	};
 }

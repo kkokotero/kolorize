@@ -3,11 +3,173 @@ import { Hct } from "@kolorize/hct";
 import {
 	DarkScheme,
 	LightScheme,
+	SchemeCmf,
+	SchemeContent,
+	SchemeCool,
+	SchemeExpressive,
+	SchemeFidelity,
+	SchemeFruitSalad,
+	SchemeHighContrast,
+	SchemeMonochrome,
+	SchemeMuted,
+	SchemeNeutral,
+	SchemeRainbow,
+	SchemeSoft,
 	Scheme,
+	SchemeTonalSpot,
+	SchemeVibrant,
+	SchemeWarm,
 	createTheme,
 	createTonalPalette,
 } from "@kolorize/theme";
+import type { ThemeSchemeConstructor } from "@kolorize/theme";
 import { describe, expect, it } from "vitest";
+
+const variantFixtures: Array<{
+	name: string;
+	scheme: ThemeSchemeConstructor;
+	lightPrimary: string;
+	darkPrimary: string;
+	lightOnPrimary: string;
+	lightSecondary: string;
+	lightTertiary: string;
+}> = [
+	{
+		name: "monochrome",
+		scheme: SchemeMonochrome,
+		lightPrimary: "#535353",
+		darkPrimary: "#a3a3a3",
+		lightOnPrimary: "#e3e3e3",
+		lightSecondary: "#5f5f5f",
+		lightTertiary: "#535353",
+	},
+	{
+		name: "neutral",
+		scheme: SchemeNeutral,
+		lightPrimary: "#56515a",
+		darkPrimary: "#a8a0ab",
+		lightOnPrimary: "#eae1ec",
+		lightSecondary: "#625e62",
+		lightTertiary: "#554f6a",
+	},
+	{
+		name: "tonal-spot",
+		scheme: SchemeTonalSpot,
+		lightPrimary: "#604978",
+		darkPrimary: "#b09ac4",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#665b70",
+		lightTertiary: "#72455c",
+	},
+	{
+		name: "vibrant",
+		scheme: SchemeVibrant,
+		lightPrimary: "#741fc1",
+		darkPrimary: "#c388ff",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#8442a1",
+		lightTertiary: "#942d40",
+	},
+	{
+		name: "expressive",
+		scheme: SchemeExpressive,
+		lightPrimary: "#674090",
+		darkPrimary: "#b696d3",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#4b6647",
+		lightTertiary: "#285e17",
+	},
+	{
+		name: "fidelity",
+		scheme: SchemeFidelity,
+		lightPrimary: "#674090",
+		darkPrimary: "#bc90e7",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#6a587a",
+		lightTertiary: "#5d5300",
+	},
+	{
+		name: "content",
+		scheme: SchemeContent,
+		lightPrimary: "#674090",
+		darkPrimary: "#bc90e7",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#6a587a",
+		lightTertiary: "#88355b",
+	},
+	{
+		name: "rainbow",
+		scheme: SchemeRainbow,
+		lightPrimary: "#674090",
+		darkPrimary: "#bc90e8",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#665b70",
+		lightTertiary: "#72455c",
+	},
+	{
+		name: "fruit-salad",
+		scheme: SchemeFruitSalad,
+		lightPrimary: "#0b5399",
+		darkPrimary: "#70a4f0",
+		lightOnPrimary: "#d7e4ff",
+		lightSecondary: "#3e6091",
+		lightTertiary: "#62477e",
+	},
+	{
+		name: "cmf",
+		scheme: SchemeCmf,
+		lightPrimary: "#674090",
+		darkPrimary: "#b68be2",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#6a587a",
+		lightTertiary: "#62477d",
+	},
+	{
+		name: "soft",
+		scheme: SchemeSoft,
+		lightPrimary: "#5d4c6d",
+		darkPrimary: "#ae9dbb",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#655c6b",
+		lightTertiary: "#5f4d5f",
+	},
+	{
+		name: "muted",
+		scheme: SchemeMuted,
+		lightPrimary: "#594f60",
+		darkPrimary: "#ab9eb2",
+		lightOnPrimary: "#eddff4",
+		lightSecondary: "#635d66",
+		lightTertiary: "#59505b",
+	},
+	{
+		name: "warm",
+		scheme: SchemeWarm,
+		lightPrimary: "#5a4982",
+		darkPrimary: "#ab9bcd",
+		lightOnPrimary: "#eadeff",
+		lightSecondary: "#605c75",
+		lightTertiary: "#69476a",
+	},
+	{
+		name: "cool",
+		scheme: SchemeCool,
+		lightPrimary: "#544b80",
+		darkPrimary: "#a69dcb",
+		lightOnPrimary: "#e7dfff",
+		lightSecondary: "#6e5871",
+		lightTertiary: "#6b4763",
+	},
+	{
+		name: "high-contrast",
+		scheme: SchemeHighContrast,
+		lightPrimary: "#7800d0",
+		darkPrimary: "#c388ff",
+		lightOnPrimary: "#f0dcff",
+		lightSecondary: "#6d41cd",
+		lightTertiary: "#901691",
+	},
+];
 
 describe("tonal palettes", () => {
 	it("renders on demand, clamps tones, and reuses cached colors", () => {
@@ -151,5 +313,50 @@ describe("theme generation", () => {
 		expect(theme.schemes.light.primary.tone).toBe(35);
 		expect(theme.schemes.dark.primary.tone).toBe(85);
 		expect(theme.schemes.light.secondary.tone).toBe(40);
+	});
+});
+
+describe("built-in color variants", () => {
+	it.each(variantFixtures)(
+		"matches reference roles for $name",
+		({
+			scheme,
+			lightPrimary,
+			darkPrimary,
+			lightOnPrimary,
+			lightSecondary,
+			lightTertiary,
+		}) => {
+			const theme = createTheme("#744c9d", { scheme });
+			const { light, dark } = theme.schemes;
+
+			expect(light).toBeInstanceOf(Scheme);
+			expect(dark).toBeInstanceOf(Scheme);
+			expect(light.primary.hex.hex).toBe(lightPrimary);
+			expect(dark.primary.hex.hex).toBe(darkPrimary);
+			expect(light.onPrimary.hex.hex).toBe(lightOnPrimary);
+			expect(light.secondary.hex.hex).toBe(lightSecondary);
+			expect(light.tertiary.hex.hex).toBe(lightTertiary);
+		},
+	);
+
+	it("generates mode-specific palettes and accepts a second CMF source", () => {
+		const tonalSpot = createTheme("#744c9d", { scheme: SchemeTonalSpot });
+		expect(tonalSpot.schemes.light.palettes.primary.chroma).toBe(32);
+		expect(tonalSpot.schemes.dark.palettes.primary.chroma).toBe(26);
+
+		const secondSource = Hct.hex("#00a884");
+		const cmf = createTheme("#6750a4", {
+			scheme: SchemeCmf,
+			sourceColors: [secondSource],
+			paletteSeeds: { secondary: "#b3261e" },
+		});
+		expect(cmf.schemes.light.palettes.tertiary.hue).toBe(secondSource.hue);
+		expect(cmf.schemes.dark.palettes.tertiary.chroma).toBe(
+			secondSource.chroma,
+		);
+		expect(cmf.schemes.light.palettes.secondary.hue).toBe(
+			Hct.hex("#b3261e").hue,
+		);
 	});
 });

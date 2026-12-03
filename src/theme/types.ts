@@ -6,6 +6,24 @@ import type { TonalPalette } from "./tonal-palette";
 /** Color inputs accepted as theme seeds. */
 export type ThemeColorInput = ColorInput;
 
+/** Built-in palette strategies inspired by `@panmdaa/colors`. */
+export type ThemeSchemeVariant =
+	| "monochrome"
+	| "neutral"
+	| "tonal-spot"
+	| "vibrant"
+	| "expressive"
+	| "fidelity"
+	| "content"
+	| "rainbow"
+	| "fruit-salad"
+	| "cmf"
+	| "soft"
+	| "muted"
+	| "warm"
+	| "cool"
+	| "high-contrast";
+
 /** Palettes generated for a theme. */
 export type ThemePaletteName =
 	| "primary"
@@ -33,6 +51,8 @@ export type ThemeSchemeConstructor = new (
 	seed: ThemeColorInput,
 	mode: ThemeMode,
 	palettes: ThemePalettes,
+	sourceColors?: readonly Hct[],
+	options?: ThemeOptions,
 ) => Scheme;
 
 /** Options for deriving a theme from its primary seed. */
@@ -41,6 +61,8 @@ export interface ThemeOptions {
 	paletteSeeds?: ThemePaletteSeeds;
 	/** Add named palettes alongside the standard palettes. */
 	additionalPaletteSeeds?: Readonly<Record<string, ThemeColorInput>>;
+	/** Additional source colors used by schemes that support multiple sources. */
+	sourceColors?: readonly ThemeColorInput[];
 	/** Scheme class used for both modes; override only the role getters needed. */
 	scheme?: ThemeSchemeConstructor;
 }

@@ -123,7 +123,12 @@ export const correctColor = (
 			? original.chroma
 			: Math.min(maximumChroma, Math.max(minimumChroma, original.chroma));
 
-	let corrected = Hct.from(hue, chroma, tone, original.alpha);
+	let corrected =
+		hue === original.hue &&
+		chroma === original.chroma &&
+		tone === original.tone
+			? original
+			: Hct.from(hue, chroma, tone, original.alpha);
 
 	if (options.against !== undefined && options.minContrast !== undefined) {
 		const adjustOptions: AdjustToneForContrastOptions = {
