@@ -101,7 +101,19 @@ export function alphaFromArgb(argb: number): number {
  * @returns Packed ARGB integer.
  */
 export function argbFromHex(hex: string): number {
-	let text = hex.replace("#", "");
+	const hasHash = hex.charCodeAt(0) === 35; // '#'
+	const start = hasHash ? 1 : 0;
+	const length = hex.length - start;
+
+	// Fast path: `#rrggbb` or `rrggbb` (7 or 6 chars) — the most common case.
+	if (length === 6) {
+		const red = parseInt(hex.slice(start, start + 2), 16);
+		const green = parseInt(hex.slice(start + 2, start + 4), 16);
+		const blue = parseInt(hex.slice(start + 4, start + 6), 16);
+		return argbFromRgb(red, green, blue, 1);
+	}
+
+	let text = hex.slice(start);
 	if (text.length < 6) {
 		let expanded = "";
 		for (let i = 0; i < text.length; i++) {

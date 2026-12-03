@@ -6,6 +6,7 @@
 
 import { AAA, AA } from "../constants";
 import {
+	alphaFromArgb,
 	flattenArgb,
 	linearizeByte,
 	luminanceFromLinear,
@@ -29,6 +30,28 @@ export function contrastRatioFromArgb(
 	under: number,
 	backdropArgb = OPAQUE_WHITE,
 ): number {
+	// Fast path: both colors opaque — no compositing needed, ratio is symmetric.
+	const upperAlpha = alphaFromArgb(upper);
+	const underAlpha = alphaFromArgb(under);
+	if (upperAlpha >= 1 && underAlpha >= 1) {
+		const upperRgb = upper & 0xffffff;
+		const underRgb = under & 0xffffff;
+		const upperLuminance = luminanceFromLinear(
+			linearizeByte((upperRgb >> 16) & 255),
+			linearizeByte((upperRgb >> 8) & 255),
+			linearizeByte(upperRgb & 255),
+		);
+		const underLuminance = luminanceFromLinear(
+			linearizeByte((underRgb >> 16) & 255),
+			linearizeByte((underRgb >> 8) & 255),
+			linearizeByte(underRgb & 255),
+		);
+		return (
+			(Math.max(upperLuminance, underLuminance) + 0.05) /
+			(Math.min(upperLuminance, underLuminance) + 0.05)
+		);
+	}
+
 	const underRgb = flattenArgb(under, backdropArgb);
 	const upperRgb = flattenArgb(upper, underRgb);
 	const upperLuminance = luminanceFromLinear(

@@ -9,7 +9,7 @@ describe("flat module exports", () => {
 	it("exposes contrast, correction, suggestions, and themes as separate modules", () => {
 		expect(getContrastReport("#000000", "#ffffff").passesAAA).toBe(true);
 		expect(rootGetContrastReport("#000000", "#ffffff").ratio).toBe(21);
-		expect(createTheme("#6750a4").light.primary.tone).toBe(40);
+		expect(createTheme("#6750a4").schemes.light.primary.tone).toBe(40);
 
 		const corrected = correctColor("#ffffff", {
 			toneRange: [0, 100],

@@ -42,6 +42,8 @@ import type {
 	RgbaChannels,
 } from "./formats/types";
 
+
+
 /**
  * An immutable color in HCT with lazily formatted output objects.
  *
@@ -120,13 +122,7 @@ export class Hct {
 	 * @returns A new immutable color.
 	 */
 	static hex(hex: string): Hct {
-		const argb = argbFromHex(hex);
-		return Hct.rgb(
-			(argb >> 16) & 255,
-			(argb >> 8) & 255,
-			argb & 255,
-			((argb >>> 24) & 255) / 255,
-		);
+		return Hct.fromArgb(argbFromHex(hex));
 	}
 
 	/**
@@ -141,12 +137,21 @@ export class Hct {
 	 * ```
 	 */
 	static argb(argbValue: number): Hct {
-		return Hct.rgb(
-			(argbValue >> 16) & 255,
-			(argbValue >> 8) & 255,
-			argbValue & 255,
-			((argbValue >>> 24) & 255) / 255,
-		);
+		return Hct.fromArgb(argbValue);
+	}
+
+	/**
+	 * Creates an Hct instance directly from a packed ARGB integer, skipping the
+	 * redundant byte extraction and re-encoding that `rgb` performs. The alpha
+	 * channel is read from the high byte of the packed integer.
+	 *
+	 * @param argbValue - Packed integer in `0xAARRGGBB` form.
+	 * @returns A new immutable color.
+	 */
+	static fromArgb(argbValue: number): Hct {
+		const decoded = decodeHctFromArgb(argbValue);
+		const alpha = ((argbValue >>> 24) & 255) / 255;
+		return new Hct(decoded.hue, decoded.chroma, decoded.tone, alpha, argbValue);
 	}
 
 	/**

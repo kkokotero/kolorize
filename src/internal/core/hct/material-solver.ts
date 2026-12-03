@@ -297,12 +297,15 @@ export function solveHct(
 	chroma: number,
 	lstar: number,
 ): { argb: number; chroma: number } {
-	if (
-		chroma < 1e-4 ||
-		lstar < 1e-4 ||
-		lstar > 99.9999
-	) {
+	// Fast path: achromatic or endpoint tones need no CAM16 gamut solving.
+	if (chroma < 1e-4) {
 		return { argb: argbFromLstar(lstar), chroma: 0 };
+	}
+	if (lstar < 1e-4) {
+		return { argb: 0xff000000, chroma: 0 };
+	}
+	if (lstar > 99.9999) {
+		return { argb: 0xffffffff, chroma: 0 };
 	}
 	const sanitizedHue = ((hueDegrees % 360) + 360) % 360;
 	const hueRadians = (sanitizedHue / 180) * Math.PI;

@@ -135,6 +135,14 @@ export function relativeLuminanceFromArgb(
 	argb: number,
 	backdropArgb = OPAQUE_WHITE,
 ): number {
+	// Fast path: opaque color — no compositing needed.
+	if (alphaFromArgb(argb) >= 1) {
+		return luminanceFromLinear(
+			linearizeByte((argb >> 16) & 255),
+			linearizeByte((argb >> 8) & 255),
+			linearizeByte(argb & 255),
+		);
+	}
 	const rgb = flattenArgb(argb, backdropArgb);
 	return luminanceFromLinear(
 		linearizeByte((rgb >> 16) & 255),
