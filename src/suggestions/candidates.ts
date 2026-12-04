@@ -2,7 +2,7 @@
  * Constant-size candidate generation for contrast suggestions.
  *
  * Instead of materialising a 11-step tonal ladder for six hue families and
- * deduplicating hundreds of colors, this module produces at most twelve
+ * deduplicating hundreds of colors, this module produces at most fourteen
  * candidates: two extremes per family plus the two neutrals.
  *
  * @module suggestions/candidates
@@ -37,7 +37,7 @@ const HUE_VARIANTS: ReadonlyArray<{
 /**
  * Generates a small, deduplicated set of contrast candidates.
  *
- * At most twelve candidates are produced: two extremes for each enabled hue
+ * At most fourteen candidates are produced: two extremes for each enabled hue
  * family plus the two neutrals. This keeps the search constant-sized and avoids
  * building and sorting a full tonal ladder.
  *
