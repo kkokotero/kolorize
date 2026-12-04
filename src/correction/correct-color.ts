@@ -10,11 +10,12 @@
 import { getContrastReport } from "../contrast/report";
 import type { ContrastOptions } from "../contrast/types";
 import { Hct } from "../hct";
-import { asHct } from "../internal/color";
+import { asHct, normalizeRange } from "../internal/color";
 import { Layer } from "../internal/enums";
 import { toLayer, toStrength } from "../internal/options";
 import type { ChromaRange, ColorInput, ToneRange } from "../internal/types";
 import { adjustToneForContrast } from "./adjust-tone-for-contrast";
+import { harmonizeHue } from "./harmonize-hue";
 import type {
 	AdjustToneForContrastOptions,
 	CorrectionOptions,
@@ -40,36 +41,6 @@ const PROFILES: readonly Profile[] = [
 	{ toneRange: [10, 90], chromaRange: [0, 48], maxHueShift: 7.5 },
 	{ toneRange: [14, 86], chromaRange: [0, 32], maxHueShift: 15 },
 ];
-
-/**
- * Sorts a two-value range into ascending order.
- *
- * @param range - Two bounds in any order.
- * @returns The same bounds from lowest to highest.
- */
-const normalizeRange = (range: readonly [number, number]): [number, number] => [
-	Math.min(range[0], range[1]),
-	Math.max(range[0], range[1]),
-];
-
-/**
- * Rotates one hue partway toward another along the shortest arc.
- *
- * @param hue - Original hue in degrees.
- * @param towardHue - Target hue in degrees.
- * @param maximumShift - Maximum rotation in degrees.
- * @returns A hue in `[0, 360)`.
- */
-const harmonizeHue = (
-	hue: number,
-	towardHue: number,
-	maximumShift: number,
-): number => {
-	const difference = ((towardHue - hue + 540) % 360) - 180;
-	const shift =
-		Math.sign(difference) * Math.min(Math.abs(difference) / 2, maximumShift);
-	return (hue + shift + 360) % 360;
-};
 
 /**
  * Applies a perceptual color correction with optional comfort intensity.
@@ -124,9 +95,7 @@ export const correctColor = (
 			: Math.min(maximumChroma, Math.max(minimumChroma, original.chroma));
 
 	let corrected =
-		hue === original.hue &&
-		chroma === original.chroma &&
-		tone === original.tone
+		hue === original.hue && chroma === original.chroma && tone === original.tone
 			? original
 			: Hct.from(hue, chroma, tone, original.alpha);
 

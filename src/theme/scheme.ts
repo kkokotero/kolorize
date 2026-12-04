@@ -9,6 +9,11 @@
 
 import { Hct } from "../hct";
 import { asHct } from "../internal/color";
+import {
+	clamp,
+	luminanceFromTone,
+	toneFromLuminance,
+} from "../internal/core/channels";
 import { TonalPalette } from "./tonal-palette";
 import type {
 	ThemeColorInput,
@@ -224,6 +229,9 @@ export class Scheme implements ThemeColorScheme {
 	/**
 	 * Solves the lightest tone that reaches a contrast ratio.
 	 *
+	 * This intentionally differs from `toneForContrast`: it applies a small tone
+	 * bias and no safety margin, which preserves the reference scheme colors.
+	 *
 	 * @param background - Tone of the background color.
 	 * @param ratio - Required WCAG contrast ratio.
 	 * @returns The solved tone, falling back to `100` when unreachable.
@@ -242,6 +250,9 @@ export class Scheme implements ThemeColorScheme {
 
 	/**
 	 * Solves the darkest tone that reaches a contrast ratio.
+	 *
+	 * This intentionally differs from `toneForContrast`: it applies a small tone
+	 * bias and no safety margin, which preserves the reference scheme colors.
 	 *
 	 * @param background - Tone of the background color.
 	 * @param ratio - Required WCAG contrast ratio.
@@ -266,9 +277,7 @@ export class Scheme implements ThemeColorScheme {
 	 * @returns Relative luminance scaled by 100.
 	 */
 	protected yFromTone(tone: number): number {
-		return tone > 8
-			? ((tone + 16) / 116) ** 3 * 100
-			: (tone / (24389 / 27)) * 100;
+		return luminanceFromTone(tone) * 100;
 	}
 
 	/**
@@ -278,12 +287,7 @@ export class Scheme implements ThemeColorScheme {
 	 * @returns CIE L* tone.
 	 */
 	protected toneFromY(y: number): number {
-		const normalized = y / 100;
-		const e = 216 / 24389;
-		const kappa = 24389 / 27;
-		const f =
-			normalized > e ? Math.cbrt(normalized) : (kappa * normalized + 16) / 116;
-		return 116 * f - 16;
+		return toneFromLuminance(y / 100);
 	}
 
 	/**
@@ -295,7 +299,7 @@ export class Scheme implements ThemeColorScheme {
 	 * @returns The clamped value.
 	 */
 	protected clamp(value: number, minimum: number, maximum: number): number {
-		return Math.min(maximum, Math.max(minimum, value));
+		return clamp(value, minimum, maximum);
 	}
 
 	/**
@@ -427,6 +431,107 @@ export class Scheme implements ThemeColorScheme {
 			lowerBound,
 			upperBound,
 		);
+	}
+
+	/**
+	 * Tone used for the primary container role.
+	 */
+	protected primaryContainerTone(): number {
+		if (!this.isDark && this.seed.chroma <= 12) return 90;
+		return this.seed.tone > 55
+			? this.clamp(this.seed.tone, 61, 90)
+			: this.clamp(this.seed.tone, 30, 49);
+	}
+
+	/**
+	 * Tone used for the secondary container role.
+	 */
+	protected secondaryContainerTone(): number {
+		return this.isDark
+			? this.tMinC("secondary", 20, 49)
+			: this.tMaxC("secondary", 61, 90);
+	}
+
+	/**
+	 * Tone used for the tertiary container role.
+	 */
+	protected tertiaryContainerTone(): number {
+		const sourceTone = this.tertiarySource.tone;
+		return sourceTone > 55
+			? this.clamp(sourceTone, 61, 90)
+			: this.clamp(sourceTone, 20, 49);
+	}
+
+	/**
+	 * Tone used for the error container role.
+	 */
+	protected errorContainerTone(): number {
+		return this.isDark ? this.tMinC("error") : this.tMaxC("error");
+	}
+
+	/**
+	 * Tone used for the primary role.
+	 */
+	protected primaryTone(): number {
+		const initialTone =
+			this.seed.chroma <= 12 ? (this.isDark ? 80 : 40) : this.seed.tone;
+		return this.adjustBackgroundTone(
+			this.contrastTone(
+				this.highestSurfaceTone,
+				this.toneDeltaPair(initialTone, this.primaryContainerTone()),
+				4.5,
+			),
+		);
+	}
+
+	/**
+	 * Tone used for the secondary role.
+	 */
+	protected secondaryTone(): number {
+		const initialTone = this.isDark
+			? this.tMinC("secondary")
+			: this.tMaxC("secondary");
+		return this.adjustBackgroundTone(
+			this.contrastTone(
+				this.highestSurfaceTone,
+				this.toneDeltaPair(initialTone, this.secondaryContainerTone()),
+				4.5,
+			),
+		);
+	}
+
+	/**
+	 * Tone used for the tertiary role.
+	 */
+	protected tertiaryTone(): number {
+		const sourceTone = this.tertiarySource.tone;
+		return this.adjustBackgroundTone(
+			this.contrastTone(
+				this.highestSurfaceTone,
+				this.toneDeltaPair(sourceTone, this.tertiaryContainerTone()),
+				4.5,
+			),
+		);
+	}
+
+	/**
+	 * Tone used for the error role.
+	 */
+	protected errorTone(): number {
+		return this.adjustBackgroundTone(
+			this.contrastTone(
+				this.highestSurfaceTone,
+				this.toneDeltaPair(this.tMaxC("error"), this.errorContainerTone()),
+				4.5,
+			),
+		);
+	}
+
+	/**
+	 * Tone used for the inverse surface role.
+	 */
+	protected inverseSurfaceTone(): number {
+		return this.isDark ? 98 : 4;
 	}
 
 	/**

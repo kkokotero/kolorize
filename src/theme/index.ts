@@ -4,7 +4,24 @@
  * @module theme
  */
 
+export {
+	analogousColors,
+	colorTemperature,
+	complementColor,
+	createColorRelations,
+	fixDislikedColor,
+	isDislikedColor,
+	relativeTemperature,
+	type ColorRelations,
+} from "./color-relations";
 export { createTheme } from "./create-theme";
+export {
+	errorPaletteHue,
+	normalizeHue,
+	piecewiseHue,
+	piecewiseValue,
+	rotateHue,
+} from "./hue-utils";
 export { Scheme } from "./scheme";
 export {
 	DarkScheme,

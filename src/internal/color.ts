@@ -41,6 +41,19 @@ export const clamp = (
 ): number => Math.min(maximum, Math.max(minimum, value));
 
 /**
+ * Sorts a two-value range into ascending order.
+ *
+ * @param range - Two bounds in any order.
+ * @returns The same bounds from lowest to highest.
+ */
+export const normalizeRange = (
+	range: readonly [number, number],
+): [number, number] => [
+	Math.min(range[0], range[1]),
+	Math.max(range[0], range[1]),
+];
+
+/**
  * Returns a stable, human-readable hex representation.
  *
  * Translucent colors include an alpha suffix; opaque colors use `#rrggbb`.

@@ -4,6 +4,7 @@
  * @module theme/schemes/soft
  */
 import { Hct } from "../../hct";
+import { rotateHue, errorPaletteHue } from "../hue-utils";
 import { Scheme } from "../scheme";
 
 /**
@@ -38,10 +39,7 @@ export class SchemeSoft extends Scheme {
 		hue: number,
 		chroma: number,
 	] {
-		return [
-			this.rotatedHue(this.seed.hue, [0, 120, 240, 360], [18, -12, 18]),
-			16,
-		];
+		return [rotateHue(this.seed.hue, [0, 120, 240, 360], [18, -12, 18]), 16];
 	}
 
 	/**
@@ -51,7 +49,7 @@ export class SchemeSoft extends Scheme {
 		hue: number,
 		chroma: number,
 	] {
-		return [this.rotatedHue(this.seed.hue, [0, 60, 180, 360], [6, -4, 6]), 3.5];
+		return [rotateHue(this.seed.hue, [0, 60, 180, 360], [6, -4, 6]), 3.5];
 	}
 
 	/**
@@ -61,7 +59,7 @@ export class SchemeSoft extends Scheme {
 		hue: number,
 		chroma: number,
 	] {
-		return [this.rotatedHue(this.seed.hue, [0, 60, 180, 360], [6, -4, 6]), 7];
+		return [rotateHue(this.seed.hue, [0, 60, 180, 360], [6, -4, 6]), 7];
 	}
 
 	/**
@@ -71,108 +69,7 @@ export class SchemeSoft extends Scheme {
 		hue: number,
 		chroma: number,
 	] {
-		return [this.errorPaletteHue(this.seed.hue), 56];
-	}
-
-	/**
-	 * Tone used for the primary container role.
-	 */
-	private primaryContainerTone(): number {
-		if (!this.isDark && this.seed.chroma <= 12) return 90;
-		return this.seed.tone > 55
-			? this.clamp(this.seed.tone, 61, 90)
-			: this.clamp(this.seed.tone, 30, 49);
-	}
-
-	/**
-	 * Tone used for the secondary container role.
-	 */
-	private secondaryContainerTone(): number {
-		return this.isDark
-			? this.tMinC("secondary", 20, 49)
-			: this.tMaxC("secondary", 61, 90);
-	}
-
-	/**
-	 * Tone used for the tertiary container role.
-	 */
-	private tertiaryContainerTone(): number {
-		const sourceTone = this.tertiarySource.tone;
-		return sourceTone > 55
-			? this.clamp(sourceTone, 61, 90)
-			: this.clamp(sourceTone, 20, 49);
-	}
-
-	/**
-	 * Tone used for the error container role.
-	 */
-	private errorContainerTone(): number {
-		return this.isDark ? this.tMinC("error") : this.tMaxC("error");
-	}
-
-	/**
-	 * Tone used for the primary role.
-	 */
-	private primaryTone(): number {
-		const initialTone =
-			this.seed.chroma <= 12 ? (this.isDark ? 80 : 40) : this.seed.tone;
-		return this.adjustBackgroundTone(
-			this.contrastTone(
-				this.highestSurfaceTone,
-				this.toneDeltaPair(initialTone, this.primaryContainerTone()),
-				4.5,
-			),
-		);
-	}
-
-	/**
-	 * Tone used for the secondary role.
-	 */
-	private secondaryTone(): number {
-		const initialTone = this.isDark
-			? this.tMinC("secondary")
-			: this.tMaxC("secondary");
-		return this.adjustBackgroundTone(
-			this.contrastTone(
-				this.highestSurfaceTone,
-				this.toneDeltaPair(initialTone, this.secondaryContainerTone()),
-				4.5,
-			),
-		);
-	}
-
-	/**
-	 * Tone used for the tertiary role.
-	 */
-	private tertiaryTone(): number {
-		const sourceTone = this.tertiarySource.tone;
-		return this.adjustBackgroundTone(
-			this.contrastTone(
-				this.highestSurfaceTone,
-				this.toneDeltaPair(sourceTone, this.tertiaryContainerTone()),
-				4.5,
-			),
-		);
-	}
-
-	/**
-	 * Tone used for the error role.
-	 */
-	private errorTone(): number {
-		return this.adjustBackgroundTone(
-			this.contrastTone(
-				this.highestSurfaceTone,
-				this.toneDeltaPair(this.tMaxC("error"), this.errorContainerTone()),
-				4.5,
-			),
-		);
-	}
-
-	/**
-	 * Tone used for the inverse surface role.
-	 */
-	private inverseSurfaceTone(): number {
-		return this.isDark ? 98 : 4;
+		return [errorPaletteHue(this.seed.hue), 56];
 	}
 
 	/**
@@ -453,92 +350,5 @@ export class SchemeSoft extends Scheme {
 	 */
 	override get surfaceContainerHighest(): Hct {
 		return this.variantTone("neutral", this.isDark ? 22 : 90, 0);
-	}
-	/**
-	 * Rotates a hue by a piecewise amount.
-	 *
-	 * @param hue - Input hue in degrees.
-	 * @param breakpoints - Hue breakpoints delimiting the intervals.
-	 * @param rotations - Rotation in degrees for each interval.
-	 * @returns The rotated hue in `[0, 360)`.
-	 */
-	private rotatedHue(
-		hue: number,
-		breakpoints: readonly number[],
-		rotations: readonly number[],
-	): number {
-		return this.normalizeHue(
-			hue + this.piecewiseValue(hue, breakpoints, rotations),
-		);
-	}
-
-	/**
-	 * Wraps a hue angle into `[0, 360)`.
-	 *
-	 * @param hue - Hue angle in degrees.
-	 * @returns The normalized hue.
-	 */
-	private normalizeHue(hue: number): number {
-		return hue >= 0 && hue < 360 ? hue : ((hue % 360) + 360) % 360;
-	}
-
-	/**
-	 * Returns a piecewise-adjusted hue normalized to `[0, 360)`.
-	 *
-	 * @param hue - Input hue in degrees.
-	 * @param breakpoints - Hue breakpoints delimiting the intervals.
-	 * @param values - Hue values for each interval.
-	 * @returns The adjusted hue.
-	 */
-	private piecewiseHue(
-		hue: number,
-		breakpoints: readonly number[],
-		values: readonly number[],
-	): number {
-		return this.normalizeHue(this.piecewiseValue(hue, breakpoints, values));
-	}
-
-	/**
-	 * Returns the value assigned to the hue interval containing the input.
-	 *
-	 * @param hue - Input hue in degrees.
-	 * @param breakpoints - Hue breakpoints delimiting the intervals.
-	 * @param values - Values for each interval.
-	 * @returns The matching value, or `0` when no interval matches.
-	 */
-	private piecewiseValue(
-		hue: number,
-		breakpoints: readonly number[],
-		values: readonly number[],
-	): number {
-		const size = Math.min(breakpoints.length - 1, values.length);
-		for (let index = 0; index < size; index += 1) {
-			const start = breakpoints[index];
-			const end = breakpoints[index + 1];
-			const value = values[index];
-			if (
-				start !== undefined &&
-				end !== undefined &&
-				value !== undefined &&
-				hue >= start &&
-				hue < end
-			) {
-				return value;
-			}
-		}
-		return 0;
-	}
-	/**
-	 * Returns the error hue for a given seed hue.
-	 *
-	 * @param hue - Seed hue in degrees.
-	 * @returns The error palette hue.
-	 */
-	private errorPaletteHue(hue: number): number {
-		return this.piecewiseHue(
-			hue,
-			[0, 3, 13, 23, 33, 43, 153, 273, 360],
-			[12, 22, 32, 12, 22, 32, 22, 12],
-		);
 	}
 }

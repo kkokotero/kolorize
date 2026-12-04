@@ -8,6 +8,9 @@ export { adjustToneForContrast } from "./adjust-tone-for-contrast";
 export { correctColor } from "./correct-color";
 export { correctColorPair } from "./correct-color-pair";
 
+/** Hue harmonization helper used by the correction pipeline. */
+export { harmonizeHue } from "./harmonize-hue";
+
 /**
  * Numeric option enums. Each is an `as const` object that can be used like a
  * TypeScript enum without emitting a runtime enum IIFE.

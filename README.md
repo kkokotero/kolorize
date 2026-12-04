@@ -264,6 +264,40 @@ console.log(
 );
 ```
 
+## Shared color helpers
+
+Theme schemes expose the pure color math they use internally, so custom schemes
+can reuse it instead of copying it:
+
+```ts
+import {
+	colorTemperature,
+	fixDislikedColor,
+	isDislikedColor,
+	normalizeHue,
+	rotateHue,
+} from "kolorize/theme";
+
+normalizeHue(-30); // 330
+rotateHue(100, [0, 200, 360], [20, -20]); // 120
+colorTemperature("#ff0000") > colorTemperature("#0000ff"); // true
+isDislikedColor("#9b9166"); // true
+fixDislikedColor("#9b9166").tone; // 70
+```
+
+`analogousColors`, `complementColor`, `createColorRelations`, `piecewiseHue`,
+`piecewiseValue`, and `errorPaletteHue` are available from the same module.
+`createColorRelations(seed)` caches the 361 hue samples for one seed; the
+standalone helpers create their own cache on each call.
+
+Hue harmonization used by the corrector is also public:
+
+```ts
+import { harmonizeHue } from "kolorize/correction";
+
+harmonizeHue(350, 10, 15); // 0
+```
+
 ## Performance notes
 
 - Contrast ratios take packed ARGB integers internally; the string-to-ARGB
@@ -272,7 +306,7 @@ console.log(
   allocate or re-parse a backdrop color.
 - Tone correction is O(1): the WCAG equation is inverted and the result is
   converted to CIE L* directly.
-- Suggestion generation inspects at most twelve constant-size candidates rather
+- Suggestion generation inspects at most fourteen constant-size candidates rather
   than materialising a full tonal ladder.
 
 ## Development
